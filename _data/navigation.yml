@@ -8,10 +8,10 @@
 #      Markdown formatted page while the second is generated using JSON.
 
 main:
- # - title: "2026 Atlas"
-  #  url: /2026-in-review/
+  - title: "2026 Atlas"
+    url: /2026-in-review/
 
-- title: "2025 Atlas"
+  - title: "2025 Atlas"
     url: /2025-in-review/
     
  # - title: "Talks"
