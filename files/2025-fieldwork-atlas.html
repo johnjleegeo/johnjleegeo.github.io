@@ -735,32 +735,38 @@ author_profile: false
       // =========================================================================
       // 3. CURVED BEZIER & CLEAN GREAT-CIRCLE ARC HELPERS
       // =========================================================================
-      function buildArc(p1, p2, curvature = 0.16, segments = 48) {
-        const [lat1, lng1] = p1;
-        const [lat2, lng2] = p2;
-        const dLat = lat2 - lat1;
-        const dLng = lat2 - lng1;
-        const dist = Math.hypot(dLat, dLng);
-        if (dist < 0.05) return [p1, p2];
+function buildArc(start, end, curvature = 0.15, steps = 40) {
+  const [lat1, lng1] = start;
+  const [lat2, lng2] = end;
 
-        const midLat = (lat1 + lat2) / 2;
-        const midLng = (lng1 + lng2) / 2;
-        const nx = -dLng / dist;
-        const ny = dLat / dist;
-        const offset = Math.min(dist * curvature, 12);
-        const ctrlLat = midLat + Math.abs(nx) * offset * 0.75 + (nx >= 0 ? offset * 0.15 : -offset * 0.15);
-        const ctrlLng = midLng + ny * offset * 0.35;
+  const dLat = lat2 - lat1;
+  let dLng = lng2 - lng1;
+  if (dLng > 180) dLng -= 360;
+  if (dLng < -180) dLng += 360;
 
-        const pts = [];
-        for (let i = 0; i <= segments; i++) {
-          const t = i / segments;
-          const inv = 1 - t;
-          const lat = inv * inv * lat1 + 2 * inv * t * ctrlLat + t * t * lat2;
-          const lng = inv * inv * lng1 + 2 * inv * t * ctrlLng + t * t * lng2;
-          pts.push([lat, lng]);
-        }
-        return pts;
-      }
+  const dist = Math.hypot(dLat, dLng);
+  // 5° 미만 단거리(미 동북부, 김포↔제주)는 직선, 장거리만 완만한 호(최대 14°)
+  const safeCurv = Math.min(Math.abs(curvature), 0.18);
+  const offset = dist < 5 ? 0 : Math.min(dist * safeCurv, 14);
+
+  // 진행 방향의 수직 벡터 (동서 장거리는 북쪽으로 휘도록 정렬)
+  let pLat = dist === 0 ? 0 : dLng / dist;
+  let pLng = dist === 0 ? 0 : -dLat / dist;
+  if (pLat < 0) {
+    pLat = -pLat;
+    pLng = -pLng;
+  }
+
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const bump = Math.sin(Math.PI * t) * offset;
+    const lat = lat1 + dLat * t + pLat * bump;
+    const lng = lng1 + dLng * t + pLng * bump;
+    pts.push([lat, lng]);
+  }
+  return pts;
+}
 
       // Smooth Pacific-crossing curve for ICN -> BOS (longitude unwrapped smoothly from 126.4 -> 288.9)
       function buildPacificArc(p1, p2, segments = 72) {
