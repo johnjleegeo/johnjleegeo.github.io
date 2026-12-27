@@ -267,7 +267,7 @@
             <option value="voyager">CartoDB Voyager (Clean)</option>
             <option value="positron">CartoDB Positron (Light)</option>
             <option value="dark">CartoDB Dark Matter</option>
-            <option value="ocean">Esri World Ocean Basemap</option>
+            <option value="ocean" selected>Esri World Ocean Basemap</option>
           </select>
 
           <div class="pt-1.5 border-t border-slate-100">
@@ -795,12 +795,12 @@ Interactive map and research chronicle covering Spring 2026 (EGU Vienna), Summer
         })
       };
 
-      let activeBasemap = BASEMAPS.voyager;
+      let activeBasemap = BASEMAPS.ocean;
       activeBasemap.addTo(map);
 
       document.getElementById('basemap-select').addEventListener('change', (e) => {
         if (activeBasemap) map.removeLayer(activeBasemap);
-        activeBasemap = BASEMAPS[e.target.value] || BASEMAPS.voyager;
+        activeBasemap = BASEMAPS[e.target.value] || BASEMAPS.ocean;
         activeBasemap.addTo(map);
       });
 
