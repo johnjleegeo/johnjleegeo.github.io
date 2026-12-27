@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2025 Year in Review &amp; Field Atlas — John J. Lee</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 CSS CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#07131e',
+              900: '#0b192c',
+              800: '#0f2137',
+              700: '#1e3a5f',
+            },
+            ocean: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            },
+            amber: {
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b192c;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar for Sidebar */
+    .atlas-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .atlas-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .atlas-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .atlas-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Subtle pulse on major milestone pins (discharge & BC return) */
+    @keyframes milestone-ring {
+      0% { transform: scale(0.75); opacity: 0.85; }
+      70% { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .pulse-marker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pulse-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      animation: milestone-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .pulse-core {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Custom Leaflet Popup */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(11, 25, 44, 0.24) !important;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      min-width: 255px;
+      max-width: 315px;
+    }
+    .leaflet-popup-tip { background: #ffffff; }
+
+    /* Custom Tooltip */
+    .leaflet-tooltip.atlas-tooltip {
+      background: rgba(11, 25, 44, 0.92);
+      color: #f8fafc;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+    .leaflet-tooltip.atlas-tooltip::before { display: none; }
+
+    /* Active card highlight when linked marker is clicked */
+    .card-active {
+      border-color: #0d9488 !important;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.22), 0 6px 14px rgba(11, 25, 44, 0.08) !important;
+      background-color: #f0fdfa !important;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #9ec0d9;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen bg-slate-50">
+
+  <!-- ==================== TOP SLIM HEADER ==================== -->
+  <header class="bg-navy-900 text-white border-b border-navy-700/70 shrink-0 z-30 shadow-md">
+    <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Title & Subtitle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ocean-500 to-ocean-700 flex items-center justify-center shrink-0 shadow-inner border border-teal-300/30">
+          <!-- Compass / Globe SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 id="hdr-title" class="text-sm sm:text-base font-bold tracking-tight text-white truncate">2025 Transition, Travel &amp; Return Atlas</h1>
+            <span id="hdr-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-600/85 text-white tracking-wide border border-amber-400/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-200"></span>
+              MILESTONE · DISCHARGED &amp; RETURNED
+            </span>
+          </div>
+          <p id="hdr-subtitle" class="text-[11px] sm:text-xs text-slate-300 truncate">John J. Lee · B.S. Geological Sciences '27, Boston College</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Language Toggle, Export GeoJSON, Embed Snippet -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Bilingual Toggle -->
+        <div class="inline-flex rounded-lg bg-navy-800 p-0.5 border border-navy-700" role="group" aria-label="Language toggle">
+          <button id="btn-lang-en" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition" type="button">EN</button>
+          <button id="btn-lang-ko" class="px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition" type="button">KO</button>
+        </div>
+
+        <!-- Export GeoJSON -->
+        <button id="btn-export-geojson" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-navy-800 hover:bg-navy-700 text-teal-200 border border-navy-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+          </svg>
+          <span id="txt-export">Export GeoJSON</span>
+        </button>
+
+        <!-- Embed Modal Button -->
+        <button id="btn-embed-modal" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-ocean-600 hover:bg-ocean-500 text-white transition shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span id="txt-embed" class="hidden sm:inline">View Embed Snippet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Metric Strip -->
+    <div class="bg-navy-950/90 border-t border-navy-800 px-4 py-1.5 overflow-x-auto atlas-scroll">
+      <div id="kpi-strip" class="flex items-center gap-4 sm:gap-6 whitespace-nowrap text-[11px] font-medium text-slate-300">
+        <!-- Populated dynamically for EN/KO -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SPLIT WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Timeline & Chronicle -->
+    <aside id="sidebar" class="w-full lg:w-[390px] xl:w-[420px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-20 transition-all duration-300 max-h-[46vh] lg:max-h-full">
+
+      <!-- Sidebar Tabs + Fit All -->
+      <div class="flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50/90 shrink-0">
+        <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+          <button id="tab-timeline" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition">
+            Timeline (20)
+          </button>
+          <button id="tab-chronicle" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition">
+            Chronicle &amp; Highlights
+          </button>
+        </div>
+
+        <button id="btn-fit-all" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-ocean-700 hover:bg-ocean-50 border border-ocean-200 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+          </svg>
+          <span id="txt-fit-all">Fit All</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: TIMELINE VIEW -->
+      <div id="view-timeline" class="flex-1 flex flex-col min-h-0">
+        <!-- Search & Filter Pills -->
+        <div class="p-3 border-b border-slate-100 bg-white shrink-0 space-y-2.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="search-input" type="text" placeholder="Search places, flights, courses, milestones..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 transition" />
+          </div>
+
+          <div id="filter-pills" class="flex flex-wrap gap-1.5">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- Scrollable Timeline Cards -->
+        <div id="timeline-list" class="flex-1 overflow-y-auto atlas-scroll p-3 space-y-2.5 bg-slate-50/50">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+
+      <!-- TAB 2: CHRONICLE & HIGHLIGHTS VIEW -->
+      <div id="view-chronicle" class="hidden flex-1 overflow-y-auto atlas-scroll p-4 space-y-3.5 bg-slate-50/40">
+        <div id="chronicle-content" class="space-y-3.5">
+          <!-- Dynamically rendered bilingual narrative -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: INTERACTIVE LEAFLET MAP -->
+    <main id="map-wrap" class="flex-1 relative min-h-[340px] lg:min-h-0">
+      <div id="map"></div>
+
+      <!-- Top-Left Quick-Jump Region Pills (below zoom buttons) -->
+      <div class="absolute top-20 left-3 z-[400] flex flex-wrap gap-1.5 max-w-[220px] sm:max-w-none">
+        <button id="jump-korea" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 hover:bg-navy-900 hover:text-white text-navy-900 shadow border border-slate-200/90 backdrop-blur transition">
+          Korea
+        </button>
+        <button id="jump-sg" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 hover:bg-ocean-700 hover:text-white text-navy-900 shadow border border-slate-200/90 backdrop-blur transition">
+          Singapore
+        </button>
+        <button id="jump-usne" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 hover:bg-amber-600 hover:text-white text-navy-900 shadow border border-slate-200/90 backdrop-blur transition">
+          US NE
+        </button>
+        <button id="jump-all" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-900/90 hover:bg-navy-800 text-white shadow border border-navy-700 backdrop-blur transition">
+          Fit All
+        </button>
+      </div>
+
+      <!-- Top-Right Floating Map Controls (Basemap & Layer Toggles) -->
+      <div class="absolute top-3 right-3 z-[400] flex flex-col gap-2 max-w-[240px]">
+        <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200/80 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="lbl-basemap" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Basemap</span>
+          </div>
+          <select id="basemap-select" class="w-full text-xs font-medium text-navy-900 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-ocean-500/40">
+            <option value="ocean" selected>Esri World Ocean Basemap</option>
+            <option value="topo">Esri World Topo Map</option>
+            <option value="lightGray">Esri Light Gray Canvas</option>
+            <option value="osm">OpenStreetMap Standard</option>
+          </select>
+
+          <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-kr-domestic" type="checkbox" checked class="w-3.5 h-3.5 rounded text-ocean-600 focus:ring-ocean-500 border-slate-300" />
+              <span id="lbl-kr-domestic" class="text-[11px] font-medium text-slate-700">Korea 2025 Domestic Stops</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-us-ne" type="checkbox" checked class="w-3.5 h-3.5 rounded text-ocean-600 focus:ring-ocean-500 border-slate-300" />
+              <span id="lbl-us-ne" class="text-[11px] font-medium text-slate-700">US Northeast Dec 2025 Stops</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Floating Legend -->
+      <div class="absolute bottom-5 right-3 z-[400] bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200/80 p-3 hidden sm:block max-w-[250px]">
+        <div id="lbl-legend" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Atlas Legend</div>
+        <div id="legend-items" class="space-y-1.5 text-[11px] text-slate-700">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== EMBED SNIPPET MODAL ==================== -->
+  <div id="embed-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h2 id="modal-title" class="text-sm font-bold">Embed on AcademicPages (johnjleegeo.github.io)</h2>
+          <p id="modal-sub" class="text-[11px] text-slate-300">Copy into <code class="font-mono text-teal-300">_pages/2025-in-review.md</code></p>
+        </div>
+        <button id="btn-close-modal" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-navy-800 transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-xs text-slate-700">
+        <p id="modal-step-1">1. Upload this file to your repository as <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">files/2025-fieldwork-atlas.html</code>.</p>
+        <p id="modal-step-2">2. Create <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">_pages/2025-in-review.md</code> with the snippet below:</p>
+        <pre id="embed-code" class="bg-navy-950 text-teal-200 p-4 rounded-xl font-mono text-[11px] overflow-x-auto leading-relaxed">---
+layout: archive
+title: "2025 Year in Review &amp; Field Atlas"
+permalink: /2025-in-review/
+author_profile: false
+---
+
+&lt;style&gt;
+  #main { max-width: 1440px !important; }
+  .archive { width: 100% !important; float: none !important; padding-right: 0 !important; max-width: 100% !important; }
+&lt;/style&gt;
+
+&lt;p style="margin-bottom: 12px;"&gt;
+  &lt;a href="{{ '/files/2025-fieldwork-atlas.html' | relative_url }}" target="_blank" rel="noopener"&gt;
+    Open full-screen atlas in a new tab &amp;rarr;
+  &lt;/a&gt;
+&lt;/p&gt;
+
+&lt;iframe
+  src="{{ '/files/2025-fieldwork-atlas.html' | relative_url }}"
+  style="width: 100%; height: 82vh; min-height: 680px; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 10px 28px rgba(11,25,44,0.14);"
+  loading="lazy"
+  title="2025 Transition, Travel and Return Atlas"&gt;
+&lt;/iframe&gt;</pre>
+        <p id="modal-step-3">3. Add to <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">_data/navigation.yml</code> under <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">main:</code>:</p>
+        <pre class="bg-slate-100 text-navy-900 border border-slate-200 p-3 rounded-xl font-mono text-[11px] overflow-x-auto">  - title: "2025 Atlas"
+    url: /2025-in-review/</pre>
+        <div class="flex items-center justify-between pt-2">
+          <span id="copy-feedback" class="text-[11px] font-medium text-ocean-700 opacity-0 transition">Copied to clipboard!</span>
+          <button id="btn-copy-embed" type="button" class="px-4 py-1.5 rounded-lg bg-ocean-600 hover:bg-ocean-500 text-white font-semibold text-xs transition">
+            Copy Markdown Snippet
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1100] bg-navy-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-xl border border-navy-700 opacity-0 pointer-events-none transition-opacity duration-300">
+    Downloaded 2025-locations.geojson
+  </div>
+
+  <!-- Leaflet 1.9.4 JS CDN -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. HELPER: SAFE HTML ESCAPING
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+      // 2. CATEGORIES & VERIFIED 2025 LOCATIONS (20 EXACT PINS, NO PRIVATE DATA)
+      // =========================================================================
+      const CATEGORY_META = {
+        military: {
+          color: '#b45309',
+          label: { en: 'Military / Service', ko: '군 복무 / 전역' },
+          badgeBg: 'bg-amber-100 text-amber-800 border-amber-200'
+        },
+        korea: {
+          color: '#0284c7',
+          label: { en: 'Korea Travels', ko: '국내 여행·활동' },
+          badgeBg: 'bg-sky-100 text-sky-800 border-sky-200'
+        },
+        international: {
+          color: '#0d9488',
+          label: { en: 'International', ko: '해외 여행' },
+          badgeBg: 'bg-teal-100 text-teal-800 border-teal-200'
+        },
+        academic: {
+          color: '#0b192c',
+          label: { en: 'Academic / Base', ko: '학업 / 복학 거점' },
+          badgeBg: 'bg-slate-200 text-navy-900 border-slate-300'
+        },
+        certification: {
+          color: '#2563eb',
+          label: { en: 'Certification', ko: '자격증' },
+          badgeBg: 'bg-blue-100 text-blue-800 border-blue-200'
+        },
+        us_ne: {
+          color: '#ea580c',
+          label: { en: 'US Northeast', ko: '미국 북동부' },
+          badgeBg: 'bg-orange-100 text-orange-800 border-orange-200'
+        }
+      };
+
+      // Layer group classification:
+      // layerGroup: 'core' | 'kr_domestic' | 'us_ne_detail'
+      const LOCATIONS = [
+        {
+          id: 'seongnam',
+          category: 'military',
+          layerGroup: 'core',
+          isMilestone: true,
+          lat: 37.4458, lng: 127.1142,
+          date: { en: 'Jan–Jun 17, 2025', ko: '2025년 1월–6월 17일' },
+          title: {
+            en: 'Seongnam, Gyeonggi-do (Seoul Air Base — 15th Wing)',
+            ko: '성남 서울공항 (제15특수임무비행단)'
+          },
+          summary: {
+            en: 'Completed the final stretch of 639-day ROK Air Force service (Sep 18, 2023 – Jun 17, 2025) with the 15th Special Missions Wing (35th Group, 35th Security Squadron) as military police video surveillance operator. Honorably discharged on Jun 17, 2025 with commemorative presentation from the Wing Commander.',
+            ko: '대한민국 공군 제15특수임무비행단(제35전대 제35기지방호대대) 군사경찰 CCTV 관제병으로 639일간의 복무(2023.09.18–2025.06.17)를 마무리. 2025년 6월 17일 단장님 기념품 수여와 함께 만기 전역.'
+          }
+        },
+        {
+          id: 'seoul',
+          category: 'korea',
+          layerGroup: 'core',
+          lat: 37.4886, lng: 127.0298,
+          date: { en: 'Jan–Aug 2025', ko: '2025년 1–8월' },
+          title: {
+            en: 'Seoul (Seocho-gu Home Base)',
+            ko: '서울 (서초구 거점)'
+          },
+          summary: {
+            en: 'Home base during military leaves and post-discharge summer; family gatherings, mountain hiking (Jul 12), and pre-departure preparation for returning to Boston College.',
+            ko: '군 휴가 및 전역 직후 여름 거점. 가족 모임, 등산(7/12), 그리고 보스턴 칼리지 복학 출국 준비 진행.'
+          }
+        },
+        {
+          id: 'uiwang',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 37.3812, lng: 127.0018,
+          date: { en: 'Mar 29, 2025', ko: '2025년 3월 29일' },
+          title: {
+            en: 'Uiwang, Gyeonggi-do (Baegun Lake)',
+            ko: '의왕 백운호수 (경기도)'
+          },
+          summary: {
+            en: 'Spring family outing walking the Baegun Lake lakeside promenade and ecological trail.',
+            ko: '봄날 가족 나들이로 백운호수 수변 산책로 및 생태 탐방로 산책.'
+          }
+        },
+        {
+          id: 'busan',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 35.1587, lng: 129.1604,
+          date: { en: 'Apr 25–27, 2025', ko: '2025년 4월 25–27일' },
+          title: {
+            en: 'Busan (Haeundae & Gwangalli)',
+            ko: '부산 (해운대 & 광안리)'
+          },
+          summary: {
+            en: 'Attended the ROK Air Force career fair (Apr 25–26) and explored Haeundae and Gwangalli beaches at night.',
+            ko: '공군 취업박람회 참석(4/25–26) 및 해운대·광안리 야경 해변 방문.'
+          }
+        },
+        {
+          id: 'incheon',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 37.4750, lng: 126.5990,
+          date: { en: 'Apr 30–May 1 & Jul 26, 2025', ko: '2025년 4/30–5/1 & 7/26' },
+          title: {
+            en: 'Incheon (Wolmido & Munhak Stadium)',
+            ko: '인천 (월미도 & 문학경기장)'
+          },
+          summary: {
+            en: 'Family seaside visit to Wolmido (Apr 30–May 1); attended YE Live in Korea concert at Incheon Munhak Stadium on Jul 26, 2025 before flying to Singapore.',
+            ko: '가족과 월미도 바닷가 나들이(4/30–5/1) 및 싱가포르 출국 전날 인천 문학경기장 YE Live in Korea 콘서트 관람(7/26).'
+          }
+        },
+        {
+          id: 'gapyeong',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 37.8315, lng: 127.5095,
+          date: { en: 'May 3, 2025', ko: '2025년 5월 3일' },
+          title: {
+            en: 'Gapyeong, Gyeonggi-do',
+            ko: '가평 (경기도)'
+          },
+          summary: {
+            en: 'Early May holiday outing and outdoor barbecue gathering with friends.',
+            ko: '5월 초 연휴 친구들과 야외 바비큐 및 나들이.'
+          }
+        },
+        {
+          id: 'wonju',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 37.3422, lng: 127.9202,
+          date: { en: 'May 4, 2025', ko: '2025년 5월 4일' },
+          title: {
+            en: 'Wonju, Gangwon-do',
+            ko: '원주 (강원도)'
+          },
+          summary: {
+            en: 'Part of the May 3–5 inland getaway loop across Gyeonggi and Gangwon provinces.',
+            ko: '5월 3–5일 경기·강원 내륙 여행 루트 경유지.'
+          }
+        },
+        {
+          id: 'gwangju',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 37.4294, lng: 127.2551,
+          date: { en: 'May 5–6, 2025', ko: '2025년 5월 5–6일' },
+          title: {
+            en: 'Gwangju, Gyeonggi-do',
+            ko: '광주 (경기도)'
+          },
+          summary: {
+            en: 'Family forest trail walk in sunny spring weather.',
+            ko: '맑은 봄 날씨에 가족과 함께한 숲길 산책.'
+          }
+        },
+        {
+          id: 'sokcho',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 38.2070, lng: 128.5918,
+          date: { en: 'May 12–13, 2025', ko: '2025년 5월 12–13일' },
+          title: {
+            en: 'Sokcho, Gangwon-do (East Sea)',
+            ko: '속초 (강원도 동해)'
+          },
+          summary: {
+            en: 'Coastal trip visiting Yeonggeumjeong Pavilion and the Sokcho Eye Ferris wheel overlooking the East Sea.',
+            ko: '영금정과 속초아이 대관람차를 방문한 동해안 여행.'
+          }
+        },
+        {
+          id: 'jeju_spring',
+          category: 'korea',
+          layerGroup: 'kr_domestic',
+          lat: 33.4996, lng: 126.5312,
+          date: { en: 'May 20–23, 2025', ko: '2025년 5월 20–23일' },
+          title: {
+            en: 'Jeju Island (Spring Coastal Trip)',
+            ko: '제주도 (봄 해안 여행)'
+          },
+          summary: {
+            en: 'Explored Jeju City coastline, Dolhareubang stone statues, basalt volcanic rock outcrops, and local coastal paths.',
+            ko: '제주시 해안선, 돌하르방, 현무암 화산암 노두 및 해안 산책로 탐방.'
+          }
+        },
+        {
+          id: 'jeju_summer',
+          category: 'korea',
+          layerGroup: 'core',
+          lat: 33.4581, lng: 126.9425,
+          date: { en: 'Jun 24–28, 2025', ko: '2025년 6월 24–28일' },
+          title: {
+            en: 'Jeju Island (Post-Discharge Road Trip)',
+            ko: '제주도 (전역 기념 로드트립)'
+          },
+          summary: {
+            en: "Flew T'way Air TW709 (GMP→CJU, Jun 24) with middle school friends to celebrate discharge; drove ~190 miles around the island visiting Seongsan Ilchulbong and staying near Biyangdo coast (Jun 26–27).",
+            ko: '중학교 친구들과 전역 기념 티웨이 TW709(김포→제주, 6/24) 탑승. 성산일출봉 방문 및 비양도 인근 해안 숙박(6/26–27)을 포함해 약 190마일 일주 드라이브.'
+          }
+        },
+        {
+          id: 'ktsa_drone',
+          category: 'certification',
+          layerGroup: 'core',
+          lat: 37.2450, lng: 127.0800,
+          date: { en: 'Jul 14–30, 2025', ko: '2025년 7월 14–30일' },
+          title: {
+            en: 'Korea Transportation Safety Authority (ROK Drone Level 3)',
+            ko: '한국교통안전공단 (초경량 무인멀티콥터 3종)'
+          },
+          summary: {
+            en: 'Completed registration (Jul 14), written exam (Jul 22), and earned the Republic of Korea Unmanned Multicopter Level 3 pilot certification on Jul 30, 2025 (South Korea national KTSA credential; marker placed in Gyeonggi-do region with note that training/test took place in Korea).',
+            ko: '7/14 교육·접수, 7/22 필기시험을 거쳐 2025년 7월 30일 초경량비행장치 무인멀티콥터 3종 국가자격 취득 (핀은 교육·응시 지역을 고려해 경기도 권역에 표시).'
+          }
+        },
+        {
+          id: 'singapore',
+          category: 'international',
+          layerGroup: 'core',
+          lat: 1.2834, lng: 103.8607,
+          date: { en: 'Jul 27–Aug 1, 2025', ko: '2025년 7월 27일–8월 1일' },
+          title: {
+            en: 'Singapore (Marina Bay & Gardens by the Bay)',
+            ko: '싱가포르 (마리나 베이 & 가든스 바이 더 베이)'
+          },
+          summary: {
+            en: 'Five-day father-son trip staying near Kim Yam Road (Alma House). Visited Marina Bay Sands SkyPark, ArtScience Museum, Helix Bridge, Merlion, Kampong Glam, Dancing Crab (Orchard Central, Jul 30), and Gardens by the Bay Cloud Forest & Supertree Grove (Jul 31).',
+            ko: '아버지와 함께한 4박 5일 싱가포르 여행(Kim Yam Road, Alma House 숙박). 마리나 베이 샌즈 스카이파크, 아트사이언스 뮤지엄, 헬릭스 브리지, 머라이언, 캄퐁 글램, 댄싱 크랩(7/30), 가든스 바이 더 베이 클라우드 포레스트 & 슈퍼트리 그로브(7/31) 방문.'
+          }
+        },
+        {
+          id: 'bc',
+          category: 'academic',
+          layerGroup: 'core',
+          isMilestone: true,
+          lat: 42.3355, lng: -71.1685,
+          date: { en: 'Aug 21–Dec 16, 2025', ko: '2025년 8월 21일–12월 16일' },
+          title: {
+            en: 'Boston College (Chestnut Hill / Newton, MA)',
+            ko: '보스턴 칼리지 (Chestnut Hill / Newton, MA)'
+          },
+          summary: {
+            en: "Returned via Korean Air KE091 (ICN→BOS, Aug 21); moved into Ignacio Hall (Aug 23); started Student Lab Assistant role at BC Data Visualization Lab (DVL, late Aug). Completed Fall 2025 with straight A's across EESC3301 (Natural Hazards & Human Risk; Hurricane Ian HAZUS Collier County project), EESC3320 (Intro to Geochemistry), EESC3391 (Intro to Geophysics), HIST1077, and THEO1421. Connected with Prof. Ethan Baxter (Spring 2026 grad Isotope Geochemistry) and Prof. Andrew Kemp (Tufts).",
+            ko: '대한항공 KE091(ICN→BOS, 8/21)로 복학 입국, 이그나시오 홀 입주(8/23), DVL 학생 조교 시작(8월 말). 2025 가을학기 5과목(EESC3301·EESC3320·EESC3391·HIST1077·THEO1421) 전 과목 A 및 Hurricane Ian HAZUS Collier County 분석 수행. Ethan Baxter 교수님·Andrew Kemp 교수님과 연구 교류.'
+          }
+        },
+        {
+          id: 'barnstable',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 41.7003, lng: -70.3002,
+          date: { en: 'Oct 10–14, 2025', ko: '2025년 10월 10–14일' },
+          title: {
+            en: 'Barnstable, MA (Cape Cod)',
+            ko: '반스터블, MA (케이프 코드)'
+          },
+          summary: {
+            en: 'Autumn Cape Cod coastal walk and family visit with Aunt Maureen and Uncle Rick.',
+            ko: '가을 케이프 코드 해안 산책 및 Maureen 이모·Rick 삼촌 댁 방문.'
+          }
+        },
+        {
+          id: 'sudbury',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 42.3834, lng: -71.4162,
+          date: { en: 'Oct–Nov 2025', ko: '2025년 10–11월' },
+          title: {
+            en: 'Sudbury, MA',
+            ko: '서드베리, MA'
+          },
+          summary: {
+            en: 'Fall foliage walks and Thanksgiving family gathering with Aunt Rosemary and Uncle Connor.',
+            ko: '단풍 산책 및 Rosemary 이모·Connor 삼촌 가족과 추수감사절 모임.'
+          }
+        },
+        {
+          id: 'long_island',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 40.9168, lng: -73.1235,
+          date: { en: 'Dec 16–25, 2025', ko: '2025년 12월 16–25일' },
+          title: {
+            en: 'Stony Brook & Port Jefferson, NY (Long Island)',
+            ko: '스토니브룩 & 포트 제퍼슨, NY (롱아일랜드)'
+          },
+          summary: {
+            en: 'Flew JetBlue B6 1017 (BOS→JFK, Dec 16) to reunite with family arriving on Long Island. Explored Stony Brook University (Earth & Space Sciences Dept., Dec 24), Brookhaven, and Port Jefferson harbor (Dec 18).',
+            ko: 'JetBlue B6 1017(BOS→JFK, 12/16)로 롱아일랜드에서 가족과 재회. 스토니브룩 대학교 지구우주과학과(12/24), 브룩헤이븐, 포트 제퍼슨 항구(12/18) 탐방.'
+          }
+        },
+        {
+          id: 'manhattan',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 40.7614, lng: -73.9776,
+          date: { en: 'Dec 20–22, 2025', ko: '2025년 12월 20–22일' },
+          title: {
+            en: 'Manhattan, New York City, NY',
+            ko: '맨해튼, 뉴욕시 (NYC)'
+          },
+          summary: {
+            en: "Visited Central Park (Dec 20) and museum mineral/meteorite exhibits (Dec 22); attended sister's violin concerts at Lincoln Hall (Dec 20) and Carnegie Hall (Dec 22).",
+            ko: '센트럴 파크(12/20)와 박물관 광물·운석 전시관(12/22) 관람, 링컨 홀(12/20) 및 카네기 홀(12/22) 여동생 바이올린 연주회 참석.'
+          }
+        },
+        {
+          id: 'yale',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 41.3168, lng: -72.9225,
+          date: { en: 'Dec 25, 2025', ko: '2025년 12월 25일' },
+          title: {
+            en: 'New Haven, CT (Yale Kline Geology Lab)',
+            ko: '뉴헤이븐, CT (예일대 Kline 지질학 연구실)'
+          },
+          summary: {
+            en: "Took the Port Jefferson–Bridgeport Grand Republic Ferry (Dec 25 AM) and visited Yale University's Kline Geology Laboratory, Peabody Museum, and campus in New Haven on Christmas Day.",
+            ko: '12월 25일 오전 포트 제퍼슨–브리지포트 페리(Grand Republic)를 타고 이동해 예일대 Kline Geology Lab, 피바디 박물관 및 캠퍼스 방문.'
+          }
+        },
+        {
+          id: 'concord',
+          category: 'us_ne',
+          layerGroup: 'us_ne_detail',
+          lat: 42.4604, lng: -71.3489,
+          date: { en: 'Dec 28–30, 2025', ko: '2025년 12월 28–30일' },
+          title: {
+            en: 'Concord & Lincoln, MA (Colonial Inn)',
+            ko: '콩코드 & 링컨, MA (콜로니얼 인)'
+          },
+          summary: {
+            en: 'Drove north after Christmas for the Dec 28 Boston family lunch at Concord’s Colonial Inn and Old North Bridge walk (staying across Waltham, Cambridge, and Needham).',
+            ko: '크리스마스 이후 북상해 12/28 콩코드 콜로니얼 인 가족 오찬 및 올드 노스 브리지 산책 (월섬·케임브리지·니덤 일대 체류).'
+          }
+        }
+      ];
+
+      // =========================================================================
+      // 3. CURVED BEZIER & CLEAN GREAT-CIRCLE ARC HELPERS
+      // =========================================================================
+      function buildArc(p1, p2, curvature = 0.16, segments = 48) {
+        const [lat1, lng1] = p1;
+        const [lat2, lng2] = p2;
+        const dLat = lat2 - lat1;
+        const dLng = lat2 - lng1;
+        const dist = Math.hypot(dLat, dLng);
+        if (dist < 0.05) return [p1, p2];
+
+        const midLat = (lat1 + lat2) / 2;
+        const midLng = (lng1 + lng2) / 2;
+        const nx = -dLng / dist;
+        const ny = dLat / dist;
+        const offset = Math.min(dist * curvature, 12);
+        const ctrlLat = midLat + Math.abs(nx) * offset * 0.75 + (nx >= 0 ? offset * 0.15 : -offset * 0.15);
+        const ctrlLng = midLng + ny * offset * 0.35;
+
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const t = i / segments;
+          const inv = 1 - t;
+          const lat = inv * inv * lat1 + 2 * inv * t * ctrlLat + t * t * lat2;
+          const lng = inv * inv * lng1 + 2 * inv * t * ctrlLng + t * t * lng2;
+          pts.push([lat, lng]);
+        }
+        return pts;
+      }
+
+      // Smooth Pacific-crossing curve for ICN -> BOS (longitude unwrapped smoothly from 126.4 -> 288.9)
+      function buildPacificArc(p1, p2, segments = 72) {
+        const lat1 = p1[0];
+        const lng1 = p1[1]; // ~126.44
+        const lat2 = p2[0];
+        let lng2 = p2[1];   // -71.00
+        if (lng2 < lng1) lng2 += 360; // 288.99
+
+        const midLat = Math.max(lat1, lat2) + 17; // graceful polar/North Pacific arc
+        const midLng = (lng1 + lng2) / 2;
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const t = i / segments;
+          const inv = 1 - t;
+          const lat = inv * inv * lat1 + 2 * inv * t * midLat + t * t * lat2;
+          const lng = inv * inv * lng1 + 2 * inv * t * midLng + t * t * lng2;
+          pts.push([lat, lng]);
+        }
+        return pts;
+      }
+
+      const ROUTE_LEGS = [
+        {
+          id: 'icn_sin',
+          group: 'core',
+          name: { en: 'Seoul (ICN) ↔ Singapore (SIN) · Jul 27–Aug 1', ko: '인천(ICN) ↔ 싱가포르(SIN) · 7/27–8/1' },
+          color: '#0d9488',
+          weight: 2.6,
+          dashArray: null,
+          opacity: 0.88,
+          coords: buildArc([37.4602, 126.4407], [1.2834, 103.8607], 0.16, 48)
+        },
+        {
+          id: 'gmp_cju',
+          group: 'kr_domestic',
+          name: { en: 'Gimpo (GMP) ↔ Jeju (CJU) · May & Jun 2025', ko: '김포(GMP) ↔ 제주(CJU) · 5월 & 6월' },
+          color: '#0284c7',
+          weight: 2.4,
+          dashArray: null,
+          opacity: 0.85,
+          coords: buildArc([37.5583, 126.7906], [33.4996, 126.5312], 0.18, 36)
+        },
+        {
+          id: 'icn_bos',
+          group: 'core',
+          name: { en: 'KE091: Seoul (ICN) → Boston (BOS) · Aug 21, 2025', ko: 'KE091: 인천(ICN) → 보스턴(BOS) · 2025/8/21' },
+          color: '#d97706',
+          weight: 3.1,
+          dashArray: null,
+          opacity: 0.94,
+          coords: buildPacificArc([37.4602, 126.4407], [42.3656, -71.0096], 80)
+        },
+        {
+          id: 'bos_jfk',
+          group: 'us_ne_detail',
+          name: { en: 'JetBlue B6 1017: BOS → JFK / Long Island · Dec 16', ko: 'JetBlue B6 1017: BOS → JFK / 롱아일랜드 · 12/16' },
+          color: '#ea580c',
+          weight: 2.6,
+          dashArray: null,
+          opacity: 0.9,
+          coords: buildArc([42.3355, -71.1685], [40.9168, -73.1235], 0.22, 36)
+        },
+        {
+          id: 'li_yale_concord',
+          group: 'us_ne_detail',
+          name: { en: 'Dec 25 Ferry → Yale → Concord Return (Dashed)', ko: '12/25 페리 → 예일 → 콩코드 복귀 (점선)' },
+          color: '#0f766e',
+          weight: 2.4,
+          dashArray: '6, 6',
+          opacity: 0.9,
+          coords: [
+            ...buildArc([40.9168, -73.1235], [41.3168, -72.9225], 0.14, 24),
+            ...buildArc([41.3168, -72.9225], [42.4604, -71.3489], 0.14, 28)
+          ]
+        },
+        {
+          id: 'kr_busan',
+          group: 'kr_domestic',
+          name: { en: 'Seongnam/Seoul → Busan · Apr 25–27', ko: '성남/서울 → 부산 · 4/25–27' },
+          color: '#475569',
+          weight: 1.8,
+          dashArray: '3, 5',
+          opacity: 0.72,
+          coords: buildArc([37.4458, 127.1142], [35.1587, 129.1604], 0.12, 24)
+        },
+        {
+          id: 'kr_sokcho',
+          group: 'kr_domestic',
+          name: { en: 'Seoul → Sokcho · May 12–13', ko: '서울 → 속초 · 5/12–13' },
+          color: '#475569',
+          weight: 1.8,
+          dashArray: '3, 5',
+          opacity: 0.72,
+          coords: buildArc([37.4886, 127.0298], [38.2070, 128.5918], 0.14, 24)
+        },
+        {
+          id: 'kr_loop',
+          group: 'kr_domestic',
+          name: { en: 'May 3–5 Loop: Seoul → Gapyeong → Wonju → Gwangju', ko: '5/3–5 내륙 루트: 서울 → 가평 → 원주 → 광주' },
+          color: '#64748b',
+          weight: 1.6,
+          dashArray: '3, 5',
+          opacity: 0.7,
+          coords: [
+            [37.4886, 127.0298],
+            [37.8315, 127.5095],
+            [37.3422, 127.9202],
+            [37.4294, 127.2551]
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 4. MAP INITIALIZATION & BASEMAPS (DEFAULT: ESRI WORLD OCEAN BASEMAP)
+      // =========================================================================
+      let currentLang = 'en';
+      let activeFilter = 'all';
+      let searchQuery = '';
+      let selectedLocationId = null;
+      const markerMap = new Map();
+
+      const map = L.map('map', {
+        center: [28, 175],
+        zoom: 2,
+        minZoom: 2,
+        worldCopyJump: true,
+        zoomControl: true
+      });
+
+      const BASEMAPS = {
+        ocean: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri &mdash; GEBCO, NOAA, CHS, OSU, UNH, CSUMB',
+          maxZoom: 16,
+          maxNativeZoom: 10
+        }),
+        topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri &mdash; Sources: Esri, HERE, Garmin, USGS',
+          maxZoom: 19,
+          maxNativeZoom: 18
+        }),
+        lightGray: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+          maxZoom: 19,
+          maxNativeZoom: 16
+        }),
+        osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19
+        })
+      };
+
+      let activeBasemap = BASEMAPS.ocean;
+      activeBasemap.addTo(map);
+
+      document.getElementById('basemap-select').addEventListener('change', (e) => {
+        if (activeBasemap) map.removeLayer(activeBasemap);
+        activeBasemap = BASEMAPS[e.target.value] || BASEMAPS.ocean;
+        activeBasemap.addTo(map);
+      });
+
+      // Layer groups for toggleable detail stops/routes
+      const routeGroups = {
+        core: L.layerGroup().addTo(map),
+        kr_domestic: L.layerGroup().addTo(map),
+        us_ne_detail: L.layerGroup().addTo(map)
+      };
+
+      const markerGroups = {
+        core: L.layerGroup().addTo(map),
+        kr_domestic: L.layerGroup().addTo(map),
+        us_ne_detail: L.layerGroup().addTo(map)
+      };
+
+      function renderRoutes() {
+        Object.values(routeGroups).forEach((g) => g.clearLayers());
+        ROUTE_LEGS.forEach((leg) => {
+          const target = routeGroups[leg.group] || routeGroups.core;
+          L.polyline(leg.coords, {
+            color: leg.color,
+            weight: leg.weight,
+            opacity: leg.opacity,
+            dashArray: leg.dashArray
+          }).bindTooltip(escapeHtml(leg.name[currentLang]), {
+            sticky: true,
+            className: 'atlas-tooltip'
+          }).addTo(target);
+        });
+      }
+
+      function createPopupHtml(loc) {
+        const meta = CATEGORY_META[loc.category];
+        return `
+          <div class="font-sans">
+            <div class="px-3.5 py-2.5 text-white" style="background:${meta.color}">
+              <div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">${escapeHtml(meta.label[currentLang])} · ${escapeHtml(loc.date[currentLang])}</div>
+              <div class="text-xs font-bold leading-snug mt-0.5">${escapeHtml(loc.title[currentLang])}</div>
+            </div>
+            <div class="p-3 bg-white text-slate-700 text-[11.5px] leading-relaxed">
+              <p class="m-0">${escapeHtml(loc.summary[currentLang])}</p>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function highlightCard(id) {
+        selectedLocationId = id;
+        document.querySelectorAll('.timeline-card').forEach((card) => {
+          if (card.getAttribute('data-id') === id) {
+            card.classList.add('card-active');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            card.classList.remove('card-active');
+          }
+        });
+      }
+
+      function renderMarkers() {
+        Object.values(markerGroups).forEach((g) => g.clearLayers());
+        markerMap.clear();
+
+        LOCATIONS.forEach((loc) => {
+          const meta = CATEGORY_META[loc.category];
+          const targetGroup = markerGroups[loc.layerGroup] || markerGroups.core;
+          let marker;
+
+          if (loc.isMilestone) {
+            const pulseBg = loc.category === 'military' ? 'rgba(180, 83, 9, 0.5)' : 'rgba(13, 148, 136, 0.5)';
+            const pulseIcon = L.divIcon({
+              className: 'custom-pulse-icon',
+              html: `<div class="pulse-marker-wrap"><div class="pulse-ring" style="background:${pulseBg}"></div><div class="pulse-core" style="background:${meta.color}"></div></div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            });
+            marker = L.marker([loc.lat, loc.lng], { icon: pulseIcon, zIndexOffset: 900 });
+          } else {
+            marker = L.circleMarker([loc.lat, loc.lng], {
+              radius: loc.layerGroup === 'core' ? 7.5 : 6.2,
+              color: '#ffffff',
+              weight: 2,
+              fillColor: meta.color,
+              fillOpacity: 0.95
+            });
+          }
+
+          marker.bindPopup(createPopupHtml(loc), { maxWidth: 315 });
+          marker.on('click', () => {
+            highlightCard(loc.id);
+          });
+          marker.addTo(targetGroup);
+          markerMap.set(loc.id, marker);
+        });
+      }
+
+      // Layer checkboxes
+      document.getElementById('toggle-kr-domestic').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          markerGroups.kr_domestic.addTo(map);
+          routeGroups.kr_domestic.addTo(map);
+        } else {
+          map.removeLayer(markerGroups.kr_domestic);
+          map.removeLayer(routeGroups.kr_domestic);
+        }
+      });
+
+      document.getElementById('toggle-us-ne').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          markerGroups.us_ne_detail.addTo(map);
+          routeGroups.us_ne_detail.addTo(map);
+        } else {
+          map.removeLayer(markerGroups.us_ne_detail);
+          map.removeLayer(routeGroups.us_ne_detail);
+        }
+      });
+
+      // Quick-jump region controls
+      function fitAllBounds() {
+        // Show Korea, Singapore, and US East Coast comfortably across the Pacific
+        const shiftedBounds = L.latLngBounds([
+          [-2, 100],
+          [52, 294]
+        ]);
+        map.fitBounds(shiftedBounds, { padding: [26, 26] });
+      }
+
+      document.getElementById('btn-fit-all').addEventListener('click', fitAllBounds);
+      document.getElementById('jump-all').addEventListener('click', fitAllBounds);
+      document.getElementById('jump-korea').addEventListener('click', () => {
+        map.flyTo([36.3, 127.6], 7, { duration: 1.0 });
+      });
+      document.getElementById('jump-sg').addEventListener('click', () => {
+        map.flyTo([1.2834, 103.8607], 12, { duration: 1.0 });
+      });
+      document.getElementById('jump-usne').addEventListener('click', () => {
+        map.flyTo([41.65, -72.0], 7, { duration: 1.0 });
+      });
+
+      // =========================================================================
+      // 5. RENDER UI: KPI, FILTERS, TIMELINE, CHRONICLE, LEGEND
+      // =========================================================================
+      function renderKPIs() {
+        const items = currentLang === 'en'
+          ? [
+              '3 Countries (KR · SG · US)',
+              '639 Days Service Completed',
+              'ROK Drone Level 3',
+              '1 Trans-Pacific Return (KE091)',
+              '20 Verified Locations',
+              'Fall 2025 · 5 Courses'
+            ]
+          : [
+              '3개국 (한국 · 싱가포르 · 미국)',
+              '639일 군 복무 완료',
+              '초경량 무인멀티콥터 3종',
+              '태평양 횡단 복학 (KE091)',
+              '20개 방문·활동 지점',
+              '2025 가을학기 5과목 이수'
+            ];
+
+        document.getElementById('kpi-strip').innerHTML = items.map((label, i) => `
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${i === 1 ? 'bg-amber-400' : 'bg-teal-400/80'}"></span>
+            <span>${escapeHtml(label)}</span>
+          </span>
+        `).join('');
+      }
+
+      function renderFilters() {
+        const cats = ['all', 'military', 'korea', 'international', 'academic', 'certification', 'us_ne'];
+        const container = document.getElementById('filter-pills');
+        container.innerHTML = cats.map((cat) => {
+          const isAll = cat === 'all';
+          const label = isAll
+            ? (currentLang === 'en' ? 'All (20)' : '전체 (20)')
+            : CATEGORY_META[cat].label[currentLang];
+          const active = activeFilter === cat;
+          return `
+            <button type="button" data-cat="${cat}" class="filter-pill px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition ${
+              active
+                ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">${escapeHtml(label)}</button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeFilter = btn.getAttribute('data-cat');
+            renderFilters();
+            renderTimeline();
+          });
+        });
+      }
+
+      function renderTimeline() {
+        const list = document.getElementById('timeline-list');
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = LOCATIONS.filter((loc) => {
+          const catOk = activeFilter === 'all' || loc.category === activeFilter;
+          const textOk = !q ||
+            loc.title.en.toLowerCase().includes(q) ||
+            loc.title.ko.toLowerCase().includes(q) ||
+            loc.summary.en.toLowerCase().includes(q) ||
+            loc.summary.ko.toLowerCase().includes(q) ||
+            loc.date.en.toLowerCase().includes(q) ||
+            loc.date.ko.toLowerCase().includes(q);
+          return catOk && textOk;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">${currentLang === 'en' ? 'No matching locations found.' : '일치하는 위치가 없습니다.'}</div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map((loc) => {
+          const meta = CATEGORY_META[loc.category];
+          const isSelected = loc.id === selectedLocationId;
+          return `
+            <button type="button" data-id="${loc.id}" class="timeline-card w-full text-left bg-white hover:bg-ocean-50/40 rounded-xl p-3 border ${loc.isMilestone ? 'border-amber-300' : 'border-slate-200/80'} ${isSelected ? 'card-active' : ''} shadow-sm hover:shadow transition group">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${meta.badgeBg}">
+                  ${loc.isMilestone ? '● ' : ''}${escapeHtml(meta.label[currentLang])}
+                </span>
+                <span class="text-[10.5px] font-medium text-slate-400 font-mono truncate">${escapeHtml(loc.date[currentLang])}</span>
+              </div>
+              <div class="text-xs font-bold text-navy-900 group-hover:text-ocean-700 transition leading-snug">${escapeHtml(loc.title[currentLang])}</div>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed line-clamp-2">${escapeHtml(loc.summary[currentLang])}</p>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.timeline-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const id = card.getAttribute('data-id');
+            const loc = LOCATIONS.find((l) => l.id === id);
+            const marker = markerMap.get(id);
+            if (!loc || !marker) return;
+
+            // Ensure layer is visible if user toggled it off
+            if (loc.layerGroup === 'kr_domestic' && !document.getElementById('toggle-kr-domestic').checked) {
+              document.getElementById('toggle-kr-domestic').checked = true;
+              markerGroups.kr_domestic.addTo(map);
+              routeGroups.kr_domestic.addTo(map);
+            }
+            if (loc.layerGroup === 'us_ne_detail' && !document.getElementById('toggle-us-ne').checked) {
+              document.getElementById('toggle-us-ne').checked = true;
+              markerGroups.us_ne_detail.addTo(map);
+              routeGroups.us_ne_detail.addTo(map);
+            }
+
+            highlightCard(id);
+            const targetZoom = loc.id === 'singapore' ? 12 : (loc.layerGroup === 'us_ne_detail' ? 10 : 8);
+            map.flyTo([loc.lat, loc.lng], targetZoom, { duration: 1.05 });
+            setTimeout(() => marker.openPopup(), 420);
+          });
+
+          card.addEventListener('mouseenter', () => {
+            const marker = markerMap.get(card.getAttribute('data-id'));
+            if (marker && typeof marker.setStyle === 'function') {
+              marker.setStyle({ radius: 9.5, weight: 3 });
+            }
+          });
+          card.addEventListener('mouseleave', () => {
+            const id = card.getAttribute('data-id');
+            const loc = LOCATIONS.find((l) => l.id === id);
+            const marker = markerMap.get(id);
+            if (marker && loc && typeof marker.setStyle === 'function') {
+              marker.setStyle({ radius: loc.layerGroup === 'core' ? 7.5 : 6.2, weight: 2 });
+            }
+          });
+        });
+      }
+
+      function renderChronicle() {
+        const box = document.getElementById('chronicle-content');
+        if (currentLang === 'en') {
+          box.innerHTML = `
+            <div class="bg-white rounded-xl p-4 border border-amber-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Chapter I · Jan–Jun 2025</span>
+              <h3 class="text-sm font-bold text-navy-900">Completing Service &amp; Closing a 639-Day Chapter</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Finished the final stretch of ROK Air Force service at <strong>Seoul Air Base (15th Wing)</strong> in Seongnam. Balanced leaves with domestic trips to Busan, Sokcho, Uiwang, Gapyeong, Wonju, and Jeju before honorable discharge on <strong>June 17, 2025</strong> — <em>"Let's forget the bad memories and take only the good ones with us."</em>
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-teal-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">Chapter II · Jun–Aug 2025</span>
+              <h3 class="text-sm font-bold text-navy-900">Summer Reset, Drone Licensing &amp; Singapore</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Celebrated discharge with a ~190-mile <strong>Jeju Island road trip</strong> (Jun 24–28), earned the <strong>ROK Unmanned Multicopter Level 3</strong> pilot license via KTSA (Jul 30), and spent five days exploring <strong>Singapore</strong> with my father (Jul 27–Aug 1).
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-navy-700">Chapter III · Aug–Dec 2025</span>
+              <h3 class="text-sm font-bold text-navy-900">Return to Boston College &amp; Academic Re-Entry</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Flew <strong>KE091 (ICN→BOS)</strong> on Aug 21, moved into Ignacio Hall, and joined the <strong>BC Data Visualization Lab (DVL)</strong> as Student Lab Assistant. Completed Fall 2025 with straight A's across 5 courses while building geospatial hazard workflows (Hurricane Ian HAZUS Collier County) and connecting with Prof. Ethan Baxter and Prof. Andrew Kemp.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-orange-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-orange-700">Chapter IV · Dec 2025</span>
+              <h3 class="text-sm font-bold text-navy-900">Family Reunion: Long Island, Yale &amp; New England</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Flew JetBlue B6 1017 to New York (Dec 16) to reunite with family across Stony Brook &amp; Port Jefferson, attended sister's violin concerts at <strong>Lincoln Hall</strong> and <strong>Carnegie Hall</strong>, crossed the Sound on Christmas Day to visit <strong>Yale Kline Geology Lab</strong>, and closed the year with a family lunch at Concord's Colonial Inn (Dec 28).
+              </p>
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl p-4 shadow-sm space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-teal-300">Key 2025 Highlights · Fall Courses</div>
+              <ul class="text-xs text-slate-200 space-y-1 list-disc list-inside leading-relaxed">
+                <li><strong>EESC3301</strong> — Natural Hazards &amp; Human Risk (HAZUS)</li>
+                <li><strong>EESC3320</strong> — Intro to Geochemistry</li>
+                <li><strong>EESC3391</strong> — Intro to Geophysics</li>
+                <li><strong>HIST1077</strong> &amp; <strong>THEO1421</strong></li>
+              </ul>
+              <div class="pt-2 border-t border-navy-700 text-[11px] text-slate-300 font-mono">
+                Jun 17 Discharge · Jul 30 ROK Drone L3 · Aug 21 KE091 · Dec 25 Yale
+              </div>
+            </div>
+          `;
+        } else {
+          box.innerHTML = `
+            <div class="bg-white rounded-xl p-4 border border-amber-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">1장 · 2025년 1–6월</span>
+              <h3 class="text-sm font-bold text-navy-900">639일 군 복무 마무리와 전역</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                성남 <strong>서울공항(제15특수임무비행단)</strong>에서 공군 복무 마지막 시기를 마치고 부산, 속초, 의왕, 가평, 원주, 제주를 다녀왔습니다. <strong>2025년 6월 17일</strong> 만기 전역 — <em>"안 좋은 기억은 잊고 좋은 기억만 안고 가자."</em>
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-teal-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">2장 · 2025년 6–8월</span>
+              <h3 class="text-sm font-bold text-navy-900">여름 재충전, 드론 자격증 &amp; 싱가포르</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                친구들과 약 190마일 <strong>제주도 일주 로드트립</strong>(6/24–28)으로 전역을 기념하고, 한국교통안전공단 <strong>초경량 무인멀티콥터 3종</strong> 자격 취득(7/30)과 아버지와의 4박 5일 <strong>싱가포르 여행</strong>(7/27–8/1)을 마쳤습니다.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-navy-700">3장 · 2025년 8–12월</span>
+              <h3 class="text-sm font-bold text-navy-900">보스턴 칼리지 복학과 학업 재시동</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                8월 21일 <strong>KE091(ICN→BOS)</strong>로 입국해 이그나시오 홀에 입주하고 <strong>BC DVL 학생 조교</strong> 근무를 시작했습니다. 가을학기 5과목 전 과목 A, Hurricane Ian HAZUS 분석 수행 및 Ethan Baxter·Andrew Kemp 교수님과 교류를 이어갔습니다.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-orange-200 shadow-sm space-y-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-orange-700">4장 · 2025년 12월</span>
+              <h3 class="text-sm font-bold text-navy-900">롱아일랜드 · 예일 · 뉴잉글랜드 가족 재회</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                JetBlue B6 1017(12/16)로 뉴욕에 도착해 스토니브룩·포트 제퍼슨에서 가족과 재회했고, <strong>링컨 홀·카네기 홀</strong> 연주회 참석, 크리스마스 페리 횡단 및 <strong>예일대 Kline Geology Lab</strong> 방문, 콩코드 콜로니얼 인 가족 오찬(12/28)으로 한 해를 마무리했습니다.
+              </p>
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl p-4 shadow-sm space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-teal-300">2025 가을학기 이수 과목 &amp; 주요 일정</div>
+              <ul class="text-xs text-slate-200 space-y-1 list-disc list-inside leading-relaxed">
+                <li><strong>EESC3301</strong> — Natural Hazards &amp; Human Risk (HAZUS)</li>
+                <li><strong>EESC3320</strong> — Intro to Geochemistry</li>
+                <li><strong>EESC3391</strong> — Intro to Geophysics</li>
+                <li><strong>HIST1077</strong> &amp; <strong>THEO1421</strong></li>
+              </ul>
+              <div class="pt-2 border-t border-navy-700 text-[11px] text-slate-300 font-mono">
+                6/17 전역 · 7/30 드론 3종 · 8/21 KE091 · 12/25 예일대
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      function renderLegend() {
+        const items = [
+          { color: '#b45309', label: currentLang === 'en' ? 'Military Service (Seongnam)' : '군 복무 / 전역 (성남)' },
+          { color: '#0284c7', label: currentLang === 'en' ? 'Korea Domestic Travels' : '국내 여행·활동' },
+          { color: '#0d9488', label: currentLang === 'en' ? 'International (Singapore)' : '해외 여행 (싱가포르)' },
+          { color: '#0b192c', label: currentLang === 'en' ? 'Academic Base (Boston College)' : '학업 거점 (보스턴 칼리지)' },
+          { color: '#2563eb', label: currentLang === 'en' ? 'Certification (ROK Drone L3)' : '자격증 (무인멀티콥터 3종)' },
+          { color: '#ea580c', label: currentLang === 'en' ? 'US Northeast Stops' : '미국 북동부 방문지' },
+          { color: '#0f766e', dashed: true, label: currentLang === 'en' ? 'Dec 25 Ferry → Yale → Concord' : '12/25 페리 → 예일 → 콩코드' }
+        ];
+        document.getElementById('legend-items').innerHTML = items.map((it) => `
+          <div class="flex items-center gap-2">
+            ${it.dashed
+              ? `<span class="w-4 h-0 border-t-2 border-dashed shrink-0" style="border-color:${it.color}"></span>`
+              : `<span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${it.color}"></span>`
+            }
+            <span>${escapeHtml(it.label)}</span>
+          </div>
+        `).join('');
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.getElementById('btn-lang-en').className = lang === 'en'
+          ? 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition'
+          : 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition';
+        document.getElementById('btn-lang-ko').className = lang === 'ko'
+          ? 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition'
+          : 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition';
+
+        document.getElementById('hdr-title').textContent = lang === 'en'
+          ? '2025 Transition, Travel & Return Atlas'
+          : '2025 전역·탐방·복학 아틀라스';
+        document.getElementById('hdr-badge').innerHTML = lang === 'en'
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-200"></span> MILESTONE · DISCHARGED &amp; RETURNED'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-200"></span> 2025 · 전역 및 복학';
+        document.getElementById('hdr-subtitle').textContent = lang === 'en'
+          ? "John J. Lee · B.S. Geological Sciences '27, Boston College"
+          : "John J. Lee · 보스턴 칼리지 지질과학과 '27";
+
+        document.getElementById('tab-timeline').textContent = lang === 'en' ? 'Timeline (20)' : '타임라인 (20)';
+        document.getElementById('tab-chronicle').textContent = lang === 'en' ? 'Chronicle & Highlights' : '연대기 & 하이라이트';
+        document.getElementById('txt-export').textContent = lang === 'en' ? 'Export GeoJSON' : 'GeoJSON 내보내기';
+        document.getElementById('txt-embed').textContent = lang === 'en' ? 'View Embed Snippet' : '임베드 코드';
+        document.getElementById('txt-fit-all').textContent = lang === 'en' ? 'Fit All' : '전체 보기';
+        document.getElementById('jump-korea').textContent = lang === 'en' ? 'Korea' : '한국';
+        document.getElementById('jump-sg').textContent = lang === 'en' ? 'Singapore' : '싱가포르';
+        document.getElementById('jump-usne').textContent = lang === 'en' ? 'US NE' : '미국 북동부';
+        document.getElementById('jump-all').textContent = lang === 'en' ? 'Fit All' : '전체 보기';
+        document.getElementById('lbl-basemap').textContent = lang === 'en' ? 'Basemap' : '배경 지도';
+        document.getElementById('lbl-kr-domestic').textContent = lang === 'en' ? 'Korea 2025 Domestic Stops' : '한국 국내 방문지 표시';
+        document.getElementById('lbl-us-ne').textContent = lang === 'en' ? 'US Northeast Dec 2025 Stops' : '미국 북동부 세부 방문지';
+        document.getElementById('lbl-legend').textContent = lang === 'en' ? 'Atlas Legend' : '범례';
+        document.getElementById('search-input').placeholder = lang === 'en'
+          ? 'Search places, flights, courses, milestones...'
+          : '장소, 항공편, 수업, 마일스톤 검색...';
+        document.getElementById('modal-title').textContent = lang === 'en'
+          ? 'Embed on AcademicPages (johnjleegeo.github.io)'
+          : 'AcademicPages 임베드 코드 (johnjleegeo.github.io)';
+        document.getElementById('btn-copy-embed').textContent = lang === 'en'
+          ? 'Copy Markdown Snippet'
+          : '마크다운 코드 복사';
+
+        renderKPIs();
+        renderFilters();
+        renderTimeline();
+        renderChronicle();
+        renderLegend();
+        renderRoutes();
+        renderMarkers();
+      }
+
+      // =========================================================================
+      // 6. EVENT LISTENERS: TABS, SEARCH, GEOJSON EXPORT, EMBED MODAL
+      // =========================================================================
+      document.getElementById('btn-lang-en').addEventListener('click', () => applyLanguage('en'));
+      document.getElementById('btn-lang-ko').addEventListener('click', () => applyLanguage('ko'));
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderTimeline();
+      });
+
+      document.getElementById('tab-timeline').addEventListener('click', () => {
+        document.getElementById('view-timeline').classList.remove('hidden');
+        document.getElementById('view-chronicle').classList.add('hidden');
+        document.getElementById('tab-timeline').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition';
+        document.getElementById('tab-chronicle').className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition';
+      });
+
+      document.getElementById('tab-chronicle').addEventListener('click', () => {
+        document.getElementById('view-chronicle').classList.remove('hidden');
+        document.getElementById('view-timeline').classList.add('hidden');
+        document.getElementById('tab-chronicle').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition';
+        document.getElementById('tab-timeline').className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition';
+      });
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      }
+
+      document.getElementById('btn-export-geojson').addEventListener('click', () => {
+        const geojson = {
+          type: 'FeatureCollection',
+          features: LOCATIONS.map((loc) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [loc.lng, loc.lat] },
+            properties: {
+              id: loc.id,
+              category: loc.category,
+              date_en: loc.date.en,
+              date_ko: loc.date.ko,
+              title_en: loc.title.en,
+              title_ko: loc.title.ko,
+              summary_en: loc.summary.en,
+              summary_ko: loc.summary.ko,
+              milestone: Boolean(loc.isMilestone)
+            }
+          }))
+        };
+
+        const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '2025-locations.geojson';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(currentLang === 'en' ? 'Downloaded 2025-locations.geojson' : '2025-locations.geojson 다운로드 완료');
+      });
+
+      // Embed Modal
+      const modal = document.getElementById('embed-modal');
+      document.getElementById('btn-embed-modal').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('btn-copy-embed').addEventListener('click', () => {
+        const text = document.getElementById('embed-code').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        const fb = document.getElementById('copy-feedback');
+        fb.textContent = currentLang === 'en' ? 'Copied to clipboard!' : '클립보드에 복사되었습니다!';
+        fb.classList.remove('opacity-0');
+        setTimeout(() => fb.classList.add('opacity-0'), 2200);
+      });
+
+      // Initialize & keep map responsive inside AcademicPages iframes
+      applyLanguage('en');
+      fitAllBounds();
+
+      window.addEventListener('resize', () => map.invalidateSize());
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map-wrap'));
+      }
+    })();
+  </script>
+</body>
+</html>
