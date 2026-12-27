@@ -51,14 +51,14 @@ author:
   bitbucket        : # Username - Update with your username on the site
   codepen          : # Username
   dribbble         : # Username
-  github           : "johnjleegeo"
+  github           : # Username
   kaggle           : # Username  
   stackoverflow    : # User number or user number and name (i.e., use "1" or "1/jeff-atwood")    
 
   # Social media
   artstation       : # Username
   bluesky          : # URL # Replace this with you Bluesky username
-  facebook         : "johnlee0506"
+  facebook         : # Username
   flickr           : # Username
   foursquare       : # Username
   goodreads        : # Username
@@ -66,7 +66,7 @@ author:
   keybase          : # Username
   instagram        : "johnjslow"
   lastfm           : # Username
-  linkedin         : "www.linkedin.com/in/john-lee-717b60214"
+  linkedin         : "john-lee-717b60214"
   mastodon         : # URL
   medium           : # URL
   pinterest        : # Username
