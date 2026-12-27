@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Year in Review & Fieldwork Atlas — John J. Lee</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js 1.9.4 CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#07131e',
+              900: '#0b1d2e',
+              800: '#102a43',
+              700: '#1e3a5f',
+            },
+            ocean: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            },
+            amber: {
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1d2e;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar for Sidebar */
+    .atlas-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .atlas-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .atlas-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .atlas-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Pulsing active cruise marker */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      70% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .pulse-marker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pulse-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: rgba(217, 119, 6, 0.55);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .pulse-core {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #d97706;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Custom Leaflet Popup Styling */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(11, 29, 46, 0.22) !important;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      min-width: 250px;
+      max-width: 310px;
+    }
+    .leaflet-popup-tip {
+      background: #ffffff;
+    }
+
+    /* Custom Tooltip */
+    .leaflet-tooltip.ma-tooltip {
+      background: rgba(11, 29, 46, 0.9);
+      color: #f8fafc;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .leaflet-tooltip.ma-tooltip::before { display: none; }
+
+    /* Ensure map occupies remaining height smoothly */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #cfe3f0;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen bg-slate-50">
+
+  <!-- ==================== TOP SLIM HEADER ==================== -->
+  <header class="bg-navy-900 text-white border-b border-navy-700/70 shrink-0 z-30 shadow-md">
+    <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Title & Subtitle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ocean-500 to-ocean-700 flex items-center justify-center shrink-0 shadow-inner border border-teal-300/30">
+          <!-- Compass / Globe SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 id="hdr-title" class="text-sm sm:text-base font-bold tracking-tight text-white truncate">2026 Fieldwork, Cruise &amp; Research Atlas</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-600/90 text-white tracking-wide">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-200 animate-ping"></span>
+              AT SEA · SR2620
+            </span>
+          </div>
+          <p id="hdr-subtitle" class="text-[11px] sm:text-xs text-slate-300 truncate">John J. Lee · B.S. Geological Sciences '27, Boston College</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Language Toggle, Export, Embed -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Bilingual Toggle -->
+        <div class="inline-flex rounded-lg bg-navy-800 p-0.5 border border-navy-700">
+          <button id="btn-lang-en" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition" type="button">EN</button>
+          <button id="btn-lang-ko" class="px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition" type="button">KO</button>
+        </div>
+
+        <!-- Export GeoJSON -->
+        <button id="btn-export-geojson" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-navy-800 hover:bg-navy-700 text-teal-200 border border-navy-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+          </svg>
+          <span id="txt-export">Export GeoJSON</span>
+        </button>
+
+        <!-- Embed Modal Button -->
+        <button id="btn-embed-modal" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-ocean-600 hover:bg-ocean-500 text-white transition shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span id="txt-embed" class="hidden sm:inline">View Embed Snippet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Metric Strip -->
+    <div class="bg-navy-950/90 border-t border-navy-800 px-4 py-1.5 overflow-x-auto atlas-scroll">
+      <div id="kpi-strip" class="flex items-center gap-4 sm:gap-6 whitespace-nowrap text-[11px] font-medium text-slate-300">
+        <!-- Populated by JS for bilingual support -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SPLIT WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Collapsible Timeline & Highlights -->
+    <aside id="sidebar" class="w-full lg:w-[400px] xl:w-[430px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-20 transition-all duration-300 max-h-[46vh] lg:max-h-full">
+
+      <!-- Sidebar Tabs (Timeline / Chronicle) + Mobile Collapse Toggle -->
+      <div class="flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50/80 shrink-0">
+        <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+          <button id="tab-timeline" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition">
+            Timeline (21)
+          </button>
+          <button id="tab-chronicle" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition">
+            Chronicle &amp; Highlights
+          </button>
+        </div>
+
+        <button id="btn-fit-all" type="button" title="Reset Map View" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-ocean-700 hover:bg-ocean-50 border border-ocean-200 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+          </svg>
+          <span id="txt-fit-all">Fit All</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: TIMELINE VIEW -->
+      <div id="view-timeline" class="flex-1 flex flex-col min-h-0">
+        <!-- Search & Filter Pills -->
+        <div class="p-3 border-b border-slate-100 bg-white shrink-0 space-y-2.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="search-input" type="text" placeholder="Search places, cruises, courses, events..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 transition" />
+          </div>
+
+          <div id="filter-pills" class="flex flex-wrap gap-1.5">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- Scrollable Timeline Cards -->
+        <div id="timeline-list" class="flex-1 overflow-y-auto atlas-scroll p-3 space-y-2.5 bg-slate-50/50">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+
+      <!-- TAB 2: CHRONICLE & HIGHLIGHTS VIEW -->
+      <div id="view-chronicle" class="hidden flex-1 overflow-y-auto atlas-scroll p-4 space-y-4 bg-slate-50/40">
+        <div id="chronicle-content" class="space-y-4">
+          <!-- Dynamically rendered bilingual narrative -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: INTERACTIVE LEAFLET MAP -->
+    <main class="flex-1 relative min-h-[340px] lg:min-h-0">
+      <div id="map"></div>
+
+      <!-- Top-Right Floating Map Controls (Basemap & Layer Toggle) -->
+      <div class="absolute top-3 right-3 z-[400] flex flex-col gap-2 max-w-[230px]">
+        <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200/80 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="lbl-basemap" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Basemap</span>
+          </div>
+          <select id="basemap-select" class="w-full text-xs font-medium text-navy-900 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-ocean-500/40">
+            <option value="voyager">CartoDB Voyager (Clean)</option>
+            <option value="positron">CartoDB Positron (Light)</option>
+            <option value="dark">CartoDB Dark Matter</option>
+            <option value="ocean">Esri World Ocean Basemap</option>
+          </select>
+
+          <div class="pt-1.5 border-t border-slate-100">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-ma-layer" type="checkbox" checked class="w-3.5 h-3.5 rounded text-ocean-600 focus:ring-ocean-500 border-slate-300" />
+              <span id="lbl-ma-layer" class="text-[11px] font-medium text-slate-700">MA Photo Footprint (15)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Floating Legend -->
+      <div class="absolute bottom-5 right-3 z-[400] bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200/80 p-3 hidden sm:block max-w-[240px]">
+        <div id="lbl-legend" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Atlas Legend</div>
+        <div id="legend-items" class="space-y-1.5 text-[11px] text-slate-700">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== EMBED SNIPPET MODAL ==================== -->
+  <div id="embed-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold">Embed on AcademicPages (johnjleegeo.github.io)</h2>
+          <p class="text-[11px] text-slate-300">Copy into <code class="font-mono text-teal-300">_pages/2026-in-review.md</code></p>
+        </div>
+        <button id="btn-close-modal" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-navy-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-xs text-slate-700">
+        <p>1. Save this file to your repository as <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">files/2026-fieldwork-atlas.html</code> (or <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">assets/2026-fieldwork-atlas.html</code>).</p>
+        <p>2. Create <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-900">_pages/2026-in-review.md</code> with the snippet below:</p>
+        <pre id="embed-code" class="bg-navy-950 text-teal-200 p-4 rounded-xl font-mono text-[11px] overflow-x-auto leading-relaxed">---
+layout: single
+title: "2026 Year in Review &amp; Fieldwork Atlas"
+permalink: /2026-in-review/
+author_profile: false
+---
+
+Interactive map and research chronicle covering Spring 2026 (EGU Vienna), Summer Field Camp (GEOL 4992, Wyoming), WHOI Guest Student Residency, and the active *R/V Sally Ride* (SR2620 / TORRRTUGA) broadband OBS recovery expedition.
+
+&lt;div style="width:100%; height:78vh; min-height:620px; border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(11,29,46,0.15);"&gt;
+  &lt;iframe src="/files/2026-fieldwork-atlas.html" width="100%" height="100%" style="border:0;" loading="lazy" allowfullscreen&gt;&lt;/iframe&gt;
+&lt;/div&gt;</pre>
+        <div class="flex items-center justify-between pt-2">
+          <span id="copy-feedback" class="text-[11px] font-medium text-ocean-700 opacity-0 transition">Copied to clipboard!</span>
+          <button id="btn-copy-embed" type="button" class="px-4 py-1.5 rounded-lg bg-ocean-600 hover:bg-ocean-500 text-white font-semibold text-xs transition">
+            Copy Markdown Snippet
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (Never use alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1100] bg-navy-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-xl border border-navy-700 opacity-0 pointer-events-none transition-opacity duration-300">
+    GeoJSON downloaded!
+  </div>
+
+  <!-- Leaflet.js 1.9.4 JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. DATA: VERIFIED 2026 LOCATIONS (ZERO PRIVATE/SENSITIVE DATA)
+      // =========================================================================
+      const CATEGORY_META = {
+        cruise: {
+          color: '#d97706',
+          label: { en: 'Active Cruise / Ocean', ko: '진행 중인 항해 / 해양' },
+          badgeBg: 'bg-amber-100 text-amber-800 border-amber-200'
+        },
+        fieldwork: {
+          color: '#b45309',
+          label: { en: 'Fieldwork', ko: '야외지질실습' },
+          badgeBg: 'bg-orange-100 text-orange-800 border-orange-200'
+        },
+        academic: {
+          color: '#0b1d2e',
+          label: { en: 'Academic / Base', ko: '학업 / 연구 거점' },
+          badgeBg: 'bg-slate-200 text-navy-900 border-slate-300'
+        },
+        conference: {
+          color: '#0d9488',
+          label: { en: 'Conference / Lab', ko: '학회 / 방문연구' },
+          badgeBg: 'bg-teal-100 text-teal-800 border-teal-200'
+        },
+        certification: {
+          color: '#2563eb',
+          label: { en: 'Certification', ko: '자격증' },
+          badgeBg: 'bg-blue-100 text-blue-800 border-blue-200'
+        },
+        regional: {
+          color: '#475569',
+          label: { en: 'Regional', ko: '지역 답사/방문' },
+          badgeBg: 'bg-slate-100 text-slate-700 border-slate-200'
+        },
+        transit: {
+          color: '#64748b',
+          label: { en: 'Transit Hub', ko: '경유지' },
+          badgeBg: 'bg-gray-100 text-gray-700 border-gray-200'
+        },
+        upcoming: {
+          color: '#e11d48',
+          label: { en: 'Upcoming 2027', ko: '2027 예정' },
+          badgeBg: 'bg-rose-100 text-rose-800 border-rose-200'
+        }
+      };
+
+      const LOCATIONS = [
+        {
+          id: 'bc',
+          category: 'academic',
+          lat: 42.3355, lng: -71.1685,
+          date: { en: 'Jan–Dec 2026', ko: '2026년 1–12월' },
+          title: { en: 'Boston College (Chestnut Hill / Brighton, MA)', ko: '보스턴 칼리지 (Boston College, MA)' },
+          summary: {
+            en: 'B.S. Geological Sciences senior year; EESC5595 Senior Thesis (Mariana Trench 2D extended split-step PSDM); DVL Student Lab Assistant & ArcGIS Hub; Dean\'s Scholar Award Nominee (Feb 25, 2026); NSF GRFP submitted (Oct 22, 2026); NE GSA 2027 abstract submitted (Dec 2026); 3 consecutive semesters straight A\'s.',
+            ko: '지질과학과 4학년. 시니어 아너스 논문(EESC5595: 마리아나 해구 2D extended split-step PSDM), DVL 학생 조교 및 ArcGIS Hub 구축. Dean\'s Scholar Award 후보 선정(2/25), NSF GRFP 제출(10/22), NE GSA 2027 초록 제출(12월), 3학기 연속 올 A 달성.'
+          }
+        },
+        {
+          id: 'norwood',
+          category: 'certification',
+          lat: 42.1906, lng: -71.1731,
+          date: { en: 'Mar 7, 2026', ko: '2026년 3월 7일' },
+          title: { en: 'Norwood, MA (Horizon Aviation)', ko: '노우드, MA (Horizon Aviation)' },
+          summary: {
+            en: 'Passed FAA Part 107 Unmanned Aircraft General - Small (UAG) exam; Remote Pilot Temporary Certificate issued via IACRA on Mar 12, 2026.',
+            ko: 'FAA Part 107 소형 무인항공기(UAG) 시험 합격. 2026년 3월 12일 IACRA를 통해 원격 조종사 임시 자격증 발급.'
+          }
+        },
+        {
+          id: 'barnstable',
+          category: 'regional',
+          lat: 41.7003, lng: -70.3002,
+          date: { en: 'Jan 1, Apr 1–5, Dec 6, 2026', ko: '2026년 1/1, 4/1–5, 12/6' },
+          title: { en: 'Barnstable & Yarmouth, MA', ko: '반스터블 & 야머스, MA (케이프 코드)' },
+          summary: {
+            en: 'Cape Cod seasonal visits & coastal geomorphology context (Boston/Cape Cod 2ft–6ft SLR GIS mapping in Feb 2026).',
+            ko: '케이프 코드 계절별 방문 및 해안 지형학적 맥락 답사(2026년 2월 보스턴/케이프 코드 해수면 상승 2ft–6ft GIS 매핑 연계).'
+          }
+        },
+        {
+          id: 'istanbul',
+          category: 'transit',
+          lat: 41.2753, lng: 28.7519,
+          date: { en: 'May 7 & May 11, 2026', ko: '2026년 5월 7일 & 11일' },
+          title: { en: 'Istanbul Airport (IST), Türkiye', ko: '이스탄불 공항 (IST), 튀르키예' },
+          summary: {
+            en: 'Outbound/return transit hub (TK 82 BOS→IST, TK 1887 IST→VIE; return May 11 TK 1884).',
+            ko: '비엔나 EGU 학회 참석 출·귀국 경유지 (TK 82 BOS→IST, TK 1887 IST→VIE, 복귀편 5/11 TK 1884).'
+          }
+        },
+        {
+          id: 'vienna',
+          category: 'conference',
+          lat: 48.2348, lng: 16.4143,
+          date: { en: 'May 7–11, 2026', ko: '2026년 5월 7–11일' },
+          title: { en: 'Vienna, Austria (EGU 2026 & NHM Vienna)', ko: '비엔나, 오스트리아 (EGU 2026 & 자연사박물관)' },
+          summary: {
+            en: 'Attended EGU26 Seafloor Explorer Series Lunch Meet-up (Austria Center Vienna, May 8) & Natural History Museum Vienna (NHM, May 10).',
+            ko: 'EGU26 Seafloor Explorer Series 런치 밋업(오스트리아 센터 비엔나, 5/8) 및 비엔나 자연사박물관(NHM, 5/10) 방문.'
+          }
+        },
+        {
+          id: 'stl',
+          category: 'transit',
+          lat: 38.7487, lng: -90.3700,
+          date: { en: 'May 29 & Jul 14, 2026', ko: '2026년 5월 29일 & 7월 14일' },
+          title: { en: 'St. Louis, MO (STL)', ko: '세인트루이스, MO (STL 공항)' },
+          summary: {
+            en: 'Southwest Airlines gateway (WN 901 BOS→STL; WN 3892 STL→BOS) for Missouri/Wyoming summer field camp.',
+            ko: '미주리/와이오밍 여름 야외지질실습 이동 관문 (Southwest Airlines WN 901 BOS→STL, WN 3892 STL→BOS).'
+          }
+        },
+        {
+          id: 'columbia',
+          category: 'fieldwork',
+          lat: 38.9404, lng: -92.3277,
+          date: { en: 'May 29–30 & Jul 13–14, 2026', ko: '2026년 5/29–30 & 7/13–14' },
+          title: { en: 'Columbia, MO (University of Missouri)', ko: '컬럼비아, MO (미주리 대학교)' },
+          summary: {
+            en: 'Mizzou Geology Building staging for the 115th annual GEOL 4992 Geology Field Camp (University of Missouri Field Camp Scholarship).',
+            ko: '제115회 GEOL 4992 야외지질실습 출발·복귀 거점 (미주리대 Field Camp 장학금 수혜).'
+          }
+        },
+        {
+          id: 'lander',
+          category: 'fieldwork',
+          lat: 42.8330, lng: -108.7307,
+          date: { en: 'May 31 – Jul 12, 2026', ko: '2026년 5월 31일 – 7월 12일' },
+          title: { en: 'Lander / Branson Field Lab, WY', ko: '랜더 / 브랜슨 필드 랩, WY' },
+          summary: {
+            en: '6-week, 6-credit University of Missouri Summer Geology Field Camp (GEOL 4992) in the Wind River Range; seismic refraction & ERT fieldwork.',
+            ko: '윈드 리버 산맥 6주/6학점 여름 야외지질실습(GEOL 4992). 굴절법 탄성파 및 전기비저항 탐사(ERT) 수행.'
+          }
+        },
+        {
+          id: 'shoshone',
+          category: 'fieldwork',
+          lat: 43.4200, lng: -108.2100,
+          date: { en: 'Jun 1 – Jul 11, 2026', ko: '2026년 6월 1일 – 7월 11일' },
+          title: { en: 'Shoshone National Forest & Wind River Canyon, WY', ko: '쇼쇼니 국유림 & 윈드 리버 협곡, WY' },
+          summary: {
+            en: 'Structural mapping, outcrop sampling, and camping fieldwork across Wind River Range / Shoshone National Forest.',
+            ko: '윈드 리버 산맥 및 쇼쇼니 국유림 전역 구조지질 매핑, 노두 시료 채취 및 야영 실습.'
+          }
+        },
+        {
+          id: 'yellowstone',
+          category: 'fieldwork',
+          lat: 44.4280, lng: -110.5885,
+          date: { en: 'Jun 26–28, 2026', ko: '2026년 6월 26–28일' },
+          title: { en: 'Yellowstone National Park, WY', ko: '옐로스톤 국립공원, WY' },
+          summary: {
+            en: 'Field camp volcanic & geothermal excursion.',
+            ko: '필드 캠프 화산 및 지열 지질 답사.'
+          }
+        },
+        {
+          id: 'teton',
+          category: 'fieldwork',
+          lat: 43.7904, lng: -110.6818,
+          date: { en: 'Summer 2026', ko: '2026년 여름' },
+          title: { en: 'Grand Teton / Jackson Hole, WY', ko: '그랜드 티턴 / 잭슨 홀, WY' },
+          summary: {
+            en: 'Teton range geological excursion. (Photo metadata check: Jul 17 timestamp noted vs Jul 14 return flight.)',
+            ko: '티턴 산맥 지질 답사. (사진 메타데이터 교차 검증: 7/14 복귀편 대비 7/17 타임스탬프 확인됨.)'
+          }
+        },
+        {
+          id: 'whoi',
+          category: 'conference',
+          lat: 41.5245, lng: -70.6712,
+          date: { en: 'Aug 12–30, 2026', ko: '2026년 8월 12–30일' },
+          title: { en: 'Woods Hole Oceanographic Institution (WHOI), MA', ko: '우즈홀 해양연구소 (WHOI) & 팔머스, MA' },
+          summary: {
+            en: 'Guest Student residency (Dept. of Geology & Geophysics, Clark Lab, Fram Cottage) under Dr. Daniel Lizarralde; Shining Sea Bikeway & coastal field days.',
+            ko: '지질·지구물리학과 방문연구원(Guest Student) 체류(Clark Lab, Fram Cottage, 지도: Dr. Daniel Lizarralde). 해안 필드 데이 및 연구 교류.'
+          }
+        },
+        {
+          id: 'kittery',
+          category: 'regional',
+          lat: 43.6263, lng: -70.2064,
+          date: { en: 'Oct 10, 2026', ko: '2026년 10월 10일' },
+          title: { en: 'Kittery & Cape Elizabeth, ME', ko: '키터리 & 케이프 엘리자베스, ME' },
+          summary: {
+            en: 'Coastal Maine autumn trip (verified via Photos).',
+            ko: '메인주 해안 가을 답사 (사진 메타데이터 검증 완료).'
+          }
+        },
+        {
+          id: 'portland',
+          category: 'regional',
+          lat: 43.6615, lng: -70.3130,
+          date: { en: 'Oct 10–12, 2026', ko: '2026년 10월 10–12일' },
+          title: { en: 'Portland, ME', ko: '포틀랜드, ME' },
+          summary: {
+            en: 'Overnight stay (verified via Google Local Guide review reply Oct 12).',
+            ko: '숙박 체류 (10/12 Google 지역 가이드 리뷰 기록으로 검증).'
+          }
+        },
+        {
+          id: 'mtwashington',
+          category: 'regional',
+          lat: 44.2706, lng: -71.3033,
+          date: { en: 'Oct 11–12, 2026', ko: '2026년 10월 11–12일' },
+          title: { en: "Gilead, ME & Mt. Washington (Sargent's Purchase), NH", ko: '길리어드, ME & 마운트 워싱턴, NH' },
+          summary: {
+            en: 'Autumn foliage traverse & White Mountains excursion.',
+            ko: '화이트 마운틴 단풍 종단 및 산악 지형 답사.'
+          }
+        },
+        {
+          id: 'ewr',
+          category: 'transit',
+          lat: 40.6895, lng: -74.1745,
+          date: { en: 'Dec 14, 2026', ko: '2026년 12월 14일' },
+          title: { en: 'Newark Liberty Intl. (EWR), NJ', ko: '뉴어크 리버티 국제공항 (EWR), NJ' },
+          summary: {
+            en: 'United Airlines connection (UA 1352 BOS→EWR, UA 1222 EWR→SJO).',
+            ko: '코스타리카 이동 경유지 (United Airlines UA 1352 BOS→EWR, UA 1222 EWR→SJO).'
+          }
+        },
+        {
+          id: 'sjo',
+          category: 'transit',
+          lat: 9.9939, lng: -84.2088,
+          date: { en: 'Dec 14–16, 2026', ko: '2026년 12월 14–16일' },
+          title: { en: 'Alajuela / San José (SJO), Costa Rica', ko: '알라후엘라 / 산호세 (SJO), 코스타리카' },
+          summary: {
+            en: 'Staging hub prior to R/V Sally Ride mobilization (Hilton Garden Inn San Jose Airport City Mall).',
+            ko: 'R/V Sally Ride 승선 준비 거점.'
+          }
+        },
+        {
+          id: 'quepos',
+          category: 'transit',
+          lat: 9.4319, lng: -84.1619,
+          date: { en: 'Dec 16, 2026', ko: '2026년 12월 16일' },
+          title: { en: 'Quepos, Costa Rica', ko: '케포스, 코스타리카' },
+          summary: {
+            en: 'Pacific coastal shuttle stop en route from San José to Golfito.',
+            ko: '산호세에서 골피토로 이동하는 태평양 연안 셔틀 경유지.'
+          }
+        },
+        {
+          id: 'golfito',
+          category: 'cruise',
+          lat: 8.6400, lng: -83.1683,
+          date: { en: 'Dec 16–18, 2026', ko: '2026년 12월 16–18일' },
+          title: { en: 'Marina Bahia Golfito & Golfo Dulce, Costa Rica', ko: '마리나 바히아 골피토 & 골포 둘체, 코스타리카' },
+          summary: {
+            en: 'R/V Sally Ride (SR2620 / TORRRTUGA) science party check-in (Dec 17) & port departure (Dec 18).',
+            ko: 'R/V Sally Ride (SR2620 / TORRRTUGA) 승선 체크인(12/17) 및 출항(12/18).'
+          }
+        },
+        {
+          id: 'sallyride',
+          category: 'cruise',
+          isActive: true,
+          lat: 1.7979, lng: -98.7771,
+          date: { en: 'Dec 23, 2026 (Active)', ko: '2026년 12월 23일 (항해 중)' },
+          title: { en: 'Pacific Ocean — R/V Sally Ride (SR2620 / TORRRTUGA)', ko: '태평양 해역 — R/V Sally Ride (SR2620 / TORRRTUGA)' },
+          summary: {
+            en: '01°47.8738\'N, 098°46.627\'W — Active broadband OBS recovery cruise (44 BBOBS total per shipboard log; junior watchstander & survey logger on 2pm–10pm watch; logged first recoveries & submitted Brown University Ph.D. application at sea!).',
+            ko: '01°47.8738\'N, 098°46.627\'W — 광대역 해저지진계(BBOBS) 44기 회수 항해 진행 중. 오후 2–10시 당직(survey logger) 수행 및 선상에서 Brown 대학교 박사과정 지원서 제출 완료.'
+          }
+        },
+        {
+          id: 'sandiego',
+          category: 'upcoming',
+          lat: 32.7157, lng: -117.1611,
+          date: { en: 'Jan 17–18, 2027 (Planned)', ko: '2027년 1월 17–18일 (예정)' },
+          title: { en: 'San Diego, CA (Old Town / Disembarkation)', ko: '샌디에이고, CA (하선 예정)' },
+          summary: {
+            en: 'Scheduled end of SR2620 voyage; overnight in Old Town before Southwest WN 3602 return to BOS on Jan 18, 2027.',
+            ko: 'SR2620 항해 종료 예정지. 올드타운 1박 후 1월 18일 WN 3602편으로 보스턴 복귀 예정.'
+          }
+        }
+      ];
+
+      // Secondary MA Photo Footprint (15 sites)
+      const MA_FOOTPRINT = [
+        { name: 'Sudbury, MA', lat: 42.3834, lng: -71.4162 },
+        { name: 'Cambridge, MA', lat: 42.3736, lng: -71.1097 },
+        { name: 'Concord, MA', lat: 42.4604, lng: -71.3489 },
+        { name: 'Wellesley, MA', lat: 42.2968, lng: -71.2924 },
+        { name: 'Waltham, MA', lat: 42.3765, lng: -71.2356 },
+        { name: 'Newton, MA', lat: 42.3370, lng: -71.2092 },
+        { name: 'Somerville, MA', lat: 42.3876, lng: -71.0995 },
+        { name: 'Hull, MA', lat: 42.3018, lng: -70.8586 },
+        { name: 'Sandwich, MA', lat: 41.7590, lng: -70.4939 },
+        { name: 'Bourne, MA', lat: 41.7412, lng: -70.5989 },
+        { name: 'Southbridge, MA', lat: 42.0751, lng: -72.0334 },
+        { name: 'Lincoln, MA', lat: 42.4259, lng: -71.3039 },
+        { name: 'Maynard, MA', lat: 42.4334, lng: -71.4495 },
+        { name: 'Acton, MA', lat: 42.4851, lng: -71.4328 },
+        { name: 'Bolton, MA', lat: 42.4334, lng: -71.6078 }
+      ];
+
+      // Helper to build smooth curved quadratic Bezier arcs between lat/lng points
+      function buildArc(p1, p2, curvature = 0.16, segments = 48) {
+        const [lat1, lng1] = p1;
+        const [lat2, lng2] = p2;
+        const dLat = lat2 - lat1;
+        const dLng = lng2 - lng1;
+        const dist = Math.hypot(dLat, dLng);
+        if (dist < 0.05) return [p1, p2];
+
+        const midLat = (lat1 + lat2) / 2;
+        const midLng = (lng1 + lng2) / 2;
+        // Normal vector for gentle northward arc on transoceanic routes
+        const nx = -dLng / dist;
+        const ny = dLat / dist;
+        const offset = Math.min(dist * curvature, 12);
+        const ctrlLat = midLat + Math.abs(nx) * offset * 0.8 + (nx >= 0 ? offset * 0.2 : -offset * 0.2);
+        const ctrlLng = midLng + ny * offset * 0.4;
+
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const t = i / segments;
+          const inv = 1 - t;
+          const lat = inv * inv * lat1 + 2 * inv * t * ctrlLat + t * t * lat2;
+          const lng = inv * inv * lng1 + 2 * inv * t * ctrlLng + t * t * lng2;
+          pts.push([lat, lng]);
+        }
+        return pts;
+      }
+
+      function chainArcs(coords, curvature = 0.14) {
+        let out = [];
+        for (let i = 0; i < coords.length - 1; i++) {
+          const seg = buildArc(coords[i], coords[i + 1], curvature, 40);
+          out = out.concat(i === 0 ? seg : seg.slice(1));
+        }
+        return out;
+      }
+
+      const ROUTE_LEGS = [
+        {
+          name: 'Spring EGU (May 6–11, 2026)',
+          color: '#0d9488',
+          weight: 2.5,
+          dashArray: null,
+          opacity: 0.82,
+          coords: chainArcs([
+            [42.3355, -71.1685], // BOS
+            [41.2753, 28.7519],  // IST
+            [48.2348, 16.4143]   // VIE
+          ], 0.18)
+        },
+        {
+          name: 'Summer Field Camp (May 29 – Jul 14, 2026)',
+          color: '#d97706',
+          weight: 2.5,
+          dashArray: null,
+          opacity: 0.85,
+          coords: chainArcs([
+            [42.3355, -71.1685],  // BOS
+            [38.7487, -90.3700],  // STL
+            [38.9404, -92.3277],  // Columbia MO
+            [42.8330, -108.7307], // Lander WY
+            [43.4200, -108.2100], // Shoshone
+            [44.4280, -110.5885], // Yellowstone
+            [43.7904, -110.6818]  // Grand Teton
+          ], 0.1)
+        },
+        {
+          name: 'Late Summer WHOI (Aug 12–30, 2026)',
+          color: '#0284c7',
+          weight: 2.5,
+          dashArray: null,
+          opacity: 0.85,
+          coords: chainArcs([
+            [42.3355, -71.1685], // BOS
+            [41.5245, -70.6712]  // WHOI
+          ], 0.12)
+        },
+        {
+          name: 'Fall New England (Oct 10–12, 2026)',
+          color: '#ea580c',
+          weight: 2.5,
+          dashArray: null,
+          opacity: 0.85,
+          coords: chainArcs([
+            [42.3355, -71.1685], // BOS
+            [43.6263, -70.2064], // Kittery / Cape Elizabeth
+            [43.6615, -70.3130], // Portland
+            [44.2706, -71.3033]  // Gilead / Mt. Washington
+          ], 0.1)
+        },
+        {
+          name: 'Active Cruise Leg (Dec 14–23, 2026)',
+          color: '#d97706',
+          weight: 3,
+          dashArray: null,
+          opacity: 0.95,
+          coords: chainArcs([
+            [42.3355, -71.1685], // BOS
+            [40.6895, -74.1745], // EWR
+            [9.9939, -84.2088],  // SJO
+            [9.4319, -84.1619],  // Quepos
+            [8.6400, -83.1683],  // Golfito
+            [1.7979, -98.7771]   // R/V Sally Ride
+          ], 0.12)
+        },
+        {
+          name: 'Projected Return Leg (Jan 17–18, 2027)',
+          color: '#e11d48',
+          weight: 2.5,
+          dashArray: '7, 7',
+          opacity: 0.9,
+          coords: chainArcs([
+            [1.7979, -98.7771],   // R/V Sally Ride
+            [32.7157, -117.1611], // San Diego
+            [42.3355, -71.1685]   // BOS
+          ], 0.14)
+        }
+      ];
+
+      // =========================================================================
+      // 2. STATE & UI REFERENCES
+      // =========================================================================
+      let currentLang = 'en';
+      let activeFilter = 'all';
+      let searchQuery = '';
+      const markerMap = new Map();
+
+      const map = L.map('map', {
+        center: [28, -60],
+        zoom: 3,
+        worldCopyJump: true,
+        zoomControl: true
+      });
+
+      // Basemap Layers
+      const BASEMAPS = {
+        voyager: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }),
+        positron: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }),
+        ocean: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri &mdash; Sources: GEBCO, NOAA, CHS, OSU',
+          maxZoom: 13
+        })
+      };
+
+      let activeBasemap = BASEMAPS.voyager;
+      activeBasemap.addTo(map);
+
+      document.getElementById('basemap-select').addEventListener('change', (e) => {
+        if (activeBasemap) map.removeLayer(activeBasemap);
+        activeBasemap = BASEMAPS[e.target.value] || BASEMAPS.voyager;
+        activeBasemap.addTo(map);
+      });
+
+      // Draw Route Arcs
+      const routeGroup = L.layerGroup().addTo(map);
+      ROUTE_LEGS.forEach((leg) => {
+        L.polyline(leg.coords, {
+          color: leg.color,
+          weight: leg.weight,
+          opacity: leg.opacity,
+          dashArray: leg.dashArray
+        }).bindTooltip(leg.name, { sticky: true, className: 'ma-tooltip' }).addTo(routeGroup);
+      });
+
+      // Secondary MA Photo Footprint Layer
+      const maLayer = L.layerGroup().addTo(map);
+      MA_FOOTPRINT.forEach((pt) => {
+        L.circleMarker([pt.lat, pt.lng], {
+          radius: 4.5,
+          color: '#0f766e',
+          weight: 1.5,
+          fillColor: '#5eead4',
+          fillOpacity: 0.75
+        }).bindTooltip(`${pt.name} (2026 Photo Footprint)`, { className: 'ma-tooltip' }).addTo(maLayer);
+      });
+
+      document.getElementById('toggle-ma-layer').addEventListener('change', (e) => {
+        if (e.target.checked) maLayer.addTo(map);
+        else map.removeLayer(maLayer);
+      });
+
+      // Primary Markers Layer
+      const markersGroup = L.layerGroup().addTo(map);
+
+      function createPopupHtml(loc) {
+        const meta = CATEGORY_META[loc.category];
+        return `
+          <div class="font-sans">
+            <div class="px-3.5 py-2.5 text-white" style="background:${meta.color}">
+              <div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">${meta.label[currentLang]} · ${loc.date[currentLang]}</div>
+              <div class="text-xs font-bold leading-snug mt-0.5">${loc.title[currentLang]}</div>
+            </div>
+            <div class="p-3 bg-white text-slate-700 text-[11.5px] leading-relaxed">
+              <p class="m-0">${loc.summary[currentLang]}</p>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMarkers() {
+        markersGroup.clearLayers();
+        markerMap.clear();
+
+        LOCATIONS.forEach((loc) => {
+          const meta = CATEGORY_META[loc.category];
+          let marker;
+
+          if (loc.isActive) {
+            const pulseIcon = L.divIcon({
+              className: 'custom-pulse-icon',
+              html: `<div class="pulse-marker-wrap"><div class="pulse-ring"></div><div class="pulse-core"></div></div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            });
+            marker = L.marker([loc.lat, loc.lng], { icon: pulseIcon, zIndexOffset: 1000 });
+          } else {
+            marker = L.circleMarker([loc.lat, loc.lng], {
+              radius: 7,
+              color: '#ffffff',
+              weight: 2,
+              fillColor: meta.color,
+              fillOpacity: 0.95
+            });
+          }
+
+          marker.bindPopup(createPopupHtml(loc), { maxWidth: 310 });
+          marker.addTo(markersGroup);
+          markerMap.set(loc.id, marker);
+        });
+      }
+
+      // =========================================================================
+      // 3. RENDER UI: KPI, FILTERS, TIMELINE, CHRONICLE, LEGEND
+      // =========================================================================
+      function renderKPIs() {
+        const items = currentLang === 'en'
+          ? [
+              '4 Countries', '7+ U.S. States', '1 Active Research Cruise',
+              '44 BBOBS Recovery', '12 Faculty Reached', '8 Ph.D. Applications', '3 Semesters Straight A\'s'
+            ]
+          : [
+              '4개국 방문', '미국 7+ 주', '진행 중인 연구 항해 1건',
+              'BBOBS 44기 회수', '교수진 12명 컨택', '박사과정 8개교 지원', '3학기 연속 올 A'
+            ];
+
+        const strip = document.getElementById('kpi-strip');
+        strip.innerHTML = items.map((label, i) => `
+          <span class="inline-flex items-center gap-1.5">
+            ${i === 2 ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : '<span class="w-1.5 h-1.5 rounded-full bg-teal-400/80"></span>'}
+            <span>${label}</span>
+          </span>
+        `).join('');
+      }
+
+      function renderFilters() {
+        const cats = ['all', 'cruise', 'fieldwork', 'conference', 'academic', 'certification', 'regional', 'transit', 'upcoming'];
+        const container = document.getElementById('filter-pills');
+        container.innerHTML = cats.map((cat) => {
+          const isAll = cat === 'all';
+          const label = isAll ? (currentLang === 'en' ? 'All (21)' : '전체 (21)') : CATEGORY_META[cat].label[currentLang];
+          const active = activeFilter === cat;
+          return `
+            <button type="button" data-cat="${cat}" class="filter-pill px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition ${
+              active
+                ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">${label}</button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeFilter = btn.getAttribute('data-cat');
+            renderFilters();
+            renderTimeline();
+          });
+        });
+      }
+
+      function renderTimeline() {
+        const list = document.getElementById('timeline-list');
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = LOCATIONS.filter((loc) => {
+          const catOk = activeFilter === 'all' || loc.category === activeFilter;
+          const textOk = !q ||
+            loc.title.en.toLowerCase().includes(q) ||
+            loc.title.ko.toLowerCase().includes(q) ||
+            loc.summary.en.toLowerCase().includes(q) ||
+            loc.summary.ko.toLowerCase().includes(q) ||
+            loc.date.en.toLowerCase().includes(q);
+          return catOk && textOk;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">${currentLang === 'en' ? 'No matching locations found.' : '일치하는 위치가 없습니다.'}</div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map((loc) => {
+          const meta = CATEGORY_META[loc.category];
+          return `
+            <button type="button" data-id="${loc.id}" class="timeline-card w-full text-left bg-white hover:bg-ocean-50/40 rounded-xl p-3 border ${loc.isActive ? 'border-amber-400 ring-1 ring-amber-300/60' : 'border-slate-200/80'} shadow-sm hover:shadow transition group">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${meta.badgeBg}">
+                  ${loc.isActive ? '● ' : ''}${meta.label[currentLang]}
+                </span>
+                <span class="text-[10.5px] font-medium text-slate-400 font-mono">${loc.date[currentLang]}</span>
+              </div>
+              <div class="text-xs font-bold text-navy-900 group-hover:text-ocean-700 transition leading-snug">${loc.title[currentLang]}</div>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed line-clamp-2">${loc.summary[currentLang]}</p>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.timeline-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const id = card.getAttribute('data-id');
+            const loc = LOCATIONS.find((l) => l.id === id);
+            const marker = markerMap.get(id);
+            if (loc && marker) {
+              const targetZoom = loc.category === 'cruise' ? 5 : (loc.lat > 40 && loc.lng > -73 ? 9 : 6);
+              map.flyTo([loc.lat, loc.lng], targetZoom, { duration: 1.2 });
+              setTimeout(() => marker.openPopup(), 450);
+            }
+          });
+        });
+      }
+
+      function renderChronicle() {
+        const box = document.getElementById('chronicle-content');
+        if (currentLang === 'en') {
+          box.innerHTML = `
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">Spring 2026</span>
+              <h3 class="text-sm font-bold text-navy-900">Honors, Part 107 &amp; EGU Vienna</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Named a Boston College <strong>Dean's Scholar Award Nominee</strong> (Feb 25) while building coastal sea-level rise GIS maps and DVL ArcGIS Hub layers. Passed the <strong>FAA Part 107</strong> remote pilot exam (Mar 7) and traveled to Austria for <strong>EGU 2026</strong> and the Seafloor Explorer Series meetup (May 7–11).
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Summer 2026</span>
+              <h3 class="text-sm font-bold text-navy-900">Wyoming Field Camp &amp; WHOI Residency</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Completed the 6-week University of Missouri <strong>GEOL 4992 Geology Field Camp</strong> in the Wind River Range (seismic refraction, ERT, structural mapping, Yellowstone &amp; Grand Teton excursions). Followed in August with a <strong>Guest Student Residency at WHOI</strong> (Clark Lab) under Dr. Daniel Lizarralde.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Fall 2026</span>
+              <h3 class="text-sm font-bold text-navy-900">NSF GRFP, Senior Thesis &amp; Ph.D. Sprint</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Submitted <strong>NSF GRFP</strong> (Oct 22), NE GSA 2027 abstract (Dec), and progressed on EESC5595 Mariana Trench 2D extended split-step PSDM imaging. Maintained <strong>3 consecutive semesters of straight A's</strong> while applying to 8 marine geophysics Ph.D. programs.
+              </p>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">December 2026 · Active</span>
+              <h3 class="text-sm font-bold text-navy-900">R/V Sally Ride (SR2620 / TORRRTUGA)</h3>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Mobilized through Golfito, Costa Rica (Dec 18) for a <strong>44 BBOBS</strong> recovery expedition near the Galápagos Triple Junction. Serving as junior watchstander &amp; survey logger (2pm–10pm watch) and scheduled to disembark in San Diego on Jan 17, 2027.
+              </p>
+            </div>
+            <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+              <strong>Data Hygiene Note:</strong> Locations were cross-verified across flight/bus/hotel records, calendar entries, and personal photo timestamps. Likely family-shared photos, unbooked price alerts, and all private identifiers (addresses, phone numbers, booking codes) were strictly excluded.
+            </div>
+          `;
+        } else {
+          box.innerHTML = `
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">2026년 봄</span>
+              <h3 class="text-sm font-bold text-navy-900">Dean's Scholar 후보, Part 107 &amp; 비엔나 EGU</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                2월 25일 <strong>BC Dean's Scholar Award 후보</strong>로 선정되었으며, 3월 7일 <strong>FAA Part 107</strong> 드론 조종 자격 시험에 합격했습니다. 5월 7–11일에는 오스트리아 비엔나 <strong>EGU 2026</strong> 학회 및 Seafloor Explorer 밋업에 참석했습니다.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">2026년 여름</span>
+              <h3 class="text-sm font-bold text-navy-900">와이오밍 필드 캠프 &amp; WHOI 방문연구원</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                윈드 리버 산맥에서 미주리대 6주 야외지질실습(<strong>GEOL 4992</strong>)을 수료하며 굴절법 탄성파·ERT·구조 매핑을 수행했습니다. 이어 8월에는 우즈홀 해양연구소(<strong>WHOI</strong>, Clark Lab)에서 Dr. Daniel Lizarralde 지도하에 방문연구원으로 체류했습니다.
+              </p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">2026년 가을</span>
+              <h3 class="text-sm font-bold text-navy-900">NSF GRFP, 시니어 논문 &amp; 박사과정 지원</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>NSF GRFP</strong>(10/22)와 NE GSA 2027 초록(12월)을 제출하고 마리아나 해구 2D extended split-step PSDM 논문을 진행했습니다. <strong>3학기 연속 올 A</strong>를 유지하며 해양지구물리학 박사과정 8개교 지원을 병행했습니다.
+              </p>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200 shadow-sm space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">2026년 12월 · 항해 중</span>
+              <h3 class="text-sm font-bold text-navy-900">R/V Sally Ride (SR2620 / TORRRTUGA)</h3>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                12월 18일 코스타리카 골피토를 출항해 <strong>광대역 해저지진계(BBOBS) 44기</strong> 회수 항해에 참여 중입니다. 오후 2–10시 당직(survey logger)을 수행하고 있으며, 2027년 1월 17일 샌디에이고 하선 예정입니다.
+              </p>
+            </div>
+            <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+              <strong>데이터 검증 안내:</strong> 모든 위치 정보는 항공/버스/숙박 기록, 캘린더, 개인 사진 타임스탬프를 교차 검증해 구성했습니다. 가족 공유 추정 사진, 미예약 가격 알림 및 모든 개인정보(전화번호, 집 주소, 예약번호 등)는 제외되었습니다.
+            </div>
+          `;
+        }
+      }
+
+      function renderLegend() {
+        const items = [
+          { color: '#d97706', label: currentLang === 'en' ? 'Active Cruise / Fieldwork' : '진행 중 항해 / 야외실습' },
+          { color: '#0d9488', label: currentLang === 'en' ? 'Conference / Lab (EGU, WHOI)' : '학회 / 방문연구' },
+          { color: '#0b1d2e', label: currentLang === 'en' ? 'Academic Base (BC)' : '학업 거점 (BC)' },
+          { color: '#e11d48', label: currentLang === 'en' ? 'Planned 2027 Return (Dashed)' : '2027 복귀 예정 (점선)' },
+          { color: '#5eead4', label: currentLang === 'en' ? 'MA Photo Footprint (15)' : 'MA 사진 발자취 (15)' }
+        ];
+        document.getElementById('legend-items').innerHTML = items.map((it) => `
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-slate-300" style="background:${it.color}"></span>
+            <span>${it.label}</span>
+          </div>
+        `).join('');
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.getElementById('btn-lang-en').className = lang === 'en'
+          ? 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition'
+          : 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition';
+        document.getElementById('btn-lang-ko').className = lang === 'ko'
+          ? 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-ocean-600 text-white transition'
+          : 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-300 hover:text-white transition';
+
+        document.getElementById('hdr-title').textContent = lang === 'en'
+          ? '2026 Fieldwork, Cruise & Research Atlas'
+          : '2026 야외지질·해양탐사·연구 아틀라스';
+        document.getElementById('hdr-subtitle').textContent = lang === 'en'
+          ? "John J. Lee · B.S. Geological Sciences '27, Boston College"
+          : "John J. Lee · 보스턴 칼리지 지질과학과 '27";
+        document.getElementById('txt-export').textContent = lang === 'en' ? 'Export GeoJSON' : 'GeoJSON 내보내기';
+        document.getElementById('txt-embed').textContent = lang === 'en' ? 'View Embed Snippet' : '임베드 코드';
+        document.getElementById('txt-fit-all').textContent = lang === 'en' ? 'Fit All' : '전체 보기';
+        document.getElementById('lbl-basemap').textContent = lang === 'en' ? 'Basemap' : '배경 지도';
+        document.getElementById('lbl-ma-layer').textContent = lang === 'en' ? 'MA Photo Footprint (15)' : 'MA 사진 발자취 (15)';
+        document.getElementById('lbl-legend').textContent = lang === 'en' ? 'Atlas Legend' : '범례';
+        document.getElementById('search-input').placeholder = lang === 'en'
+          ? 'Search places, cruises, courses, events...'
+          : '장소, 항해, 수업, 이벤트 검색...';
+
+        renderKPIs();
+        renderFilters();
+        renderTimeline();
+        renderChronicle();
+        renderLegend();
+        renderMarkers();
+      }
+
+      // =========================================================================
+      // 4. EVENT LISTENERS: TABS, SEARCH, GEOJSON EXPORT, MODAL
+      // =========================================================================
+      document.getElementById('btn-lang-en').addEventListener('click', () => applyLanguage('en'));
+      document.getElementById('btn-lang-ko').addEventListener('click', () => applyLanguage('ko'));
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderTimeline();
+      });
+
+      document.getElementById('tab-timeline').addEventListener('click', () => {
+        document.getElementById('view-timeline').classList.remove('hidden');
+        document.getElementById('view-chronicle').classList.add('hidden');
+        document.getElementById('tab-timeline').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition';
+        document.getElementById('tab-chronicle').className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition';
+      });
+
+      document.getElementById('tab-chronicle').addEventListener('click', () => {
+        document.getElementById('view-chronicle').classList.remove('hidden');
+        document.getElementById('view-timeline').classList.add('hidden');
+        document.getElementById('tab-chronicle').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-navy-900 shadow-sm transition';
+        document.getElementById('tab-timeline').className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-navy-900 transition';
+      });
+
+      function fitAllBounds() {
+        const bounds = L.latLngBounds(LOCATIONS.map((l) => [l.lat, l.lng]));
+        map.fitBounds(bounds, { padding: [36, 36] });
+      }
+      document.getElementById('btn-fit-all').addEventListener('click', fitAllBounds);
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      }
+
+      // Export clean GeoJSON file right from browser
+      document.getElementById('btn-export-geojson').addEventListener('click', () => {
+        const features = [
+          ...LOCATIONS.map((loc) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [loc.lng, loc.lat] },
+            properties: {
+              id: loc.id,
+              category: loc.category,
+              date: loc.date.en,
+              title_en: loc.title.en,
+              title_ko: loc.title.ko,
+              summary_en: loc.summary.en,
+              summary_ko: loc.summary.ko,
+              active_station: Boolean(loc.isActive)
+            }
+          })),
+          ...MA_FOOTPRINT.map((pt) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] },
+            properties: {
+              category: 'ma_photo_footprint',
+              title_en: pt.name,
+              year: 2026
+            }
+          }))
+        ];
+
+        const geojson = { type: 'FeatureCollection', features };
+        const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '2026-locations.geojson';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(currentLang === 'en' ? 'Downloaded 2026-locations.geojson' : '2026-locations.geojson 다운로드 완료');
+      });
+
+      // Embed Modal
+      const modal = document.getElementById('embed-modal');
+      document.getElementById('btn-embed-modal').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('btn-copy-embed').addEventListener('click', () => {
+        const text = document.getElementById('embed-code').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        const fb = document.getElementById('copy-feedback');
+        fb.classList.remove('opacity-0');
+        setTimeout(() => fb.classList.add('opacity-0'), 2200);
+      });
+
+      // Initialize
+      applyLanguage('en');
+      fitAllBounds();
+      window.addEventListener('resize', () => map.invalidateSize());
+    })();
+  </script>
+</body>
+</html>
