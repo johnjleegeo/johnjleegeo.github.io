@@ -1,6 +1,6 @@
 ---
 title: "Seodaemun Museum of Natural History Docent (2017.2~2020.8, 2023.5~2023.8)"
-excerpt: "I served a role as a museum docent at Seodaemun MNH, Seoul, South Korea by cumulatively volunteering 220 hours total. <br/><img src='/images/docent.png'>"
+excerpt: "I served a role as a museum docent at Seodaemun MNH, Seoul, South Korea by cumulatively volunteering 220 hours total. <br/><img src='/images/docent.png' style='width: 50%; height: auto;'>"
 collection: portfolio
 ---
 
