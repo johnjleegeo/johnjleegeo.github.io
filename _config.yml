@@ -44,7 +44,7 @@ author:
   pubmed           : # URL
   researchgate     : # URL
   scopus           : # URL
-  zotero           : "johnlee02"
+  zotero           : # Username
 
 
   # Repositories and software development
@@ -64,7 +64,7 @@ author:
   goodreads        : # Username
   google_plus      : # Username
   keybase          : # Username
-  instagram        : "johnjslow"
+  instagram        : # Username
   lastfm           : # Username
   linkedin         : "john-lee-717b60214"
   mastodon         : # URL
@@ -79,7 +79,7 @@ author:
   weibo            : # Username
   wikipedia        : # Username
   xing             : # Username
-  youtube          : "https://www.youtube.com/watch?v=zRwUn0pVznQ"
+  youtube          : # Username
   zhihu            : # Username
 
 # Publication Category - The following the list of publication categories and their headings
